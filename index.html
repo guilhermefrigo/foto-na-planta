@@ -1746,6 +1746,7 @@ function annDraw() {
     if (it.t === "t") { const b = annTextBox(ctx, W, H, it); x0 = b.x; y0 = b.y; x1 = b.x + b.w; y1 = b.y + b.h; }
     else { x0 = Math.min(...it.pts.map(q => q[0])) * W; x1 = Math.max(...it.pts.map(q => q[0])) * W; y0 = Math.min(...it.pts.map(q => q[1])) * H; y1 = Math.max(...it.pts.map(q => q[1])) * H; }
     const m = Math.max(W, H) * 0.02; ctx.save(); ctx.setLineDash([m * .6, m * .45]); ctx.lineWidth = Math.max(2, m * .14); ctx.strokeStyle = "#fff"; ctx.strokeRect(x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m); ctx.lineDashOffset = m * .5; ctx.strokeStyle = "#111"; ctx.strokeRect(x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m); ctx.restore();
+    if (it.t === "s" && it.pts.length > 1) for (const e of [it.pts[0], it.pts[it.pts.length - 1]]) { ctx.beginPath(); ctx.arc(e[0] * W, e[1] * H, m * .55, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = Math.max(2, m * .16); ctx.strokeStyle = "#111"; ctx.stroke(); }
   }
 }
 function annHitAny(q) {
@@ -1764,7 +1765,7 @@ window.addEventListener("resize", () => { if (!$("#annot").hidden) annLayout(); 
 function annSetTool(t) {
   A.tool = t; $("#aPen").setAttribute("aria-pressed", t === "pen"); $("#aTxt").setAttribute("aria-pressed", t === "text"); $("#aMov").setAttribute("aria-pressed", t === "move"); if (t !== "move") A.selIt = null;
   $("#aSize").textContent = A_SIZES[A.size].n.replace("Traço", t === "text" ? "Texto" : "Traço");
-  $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : t === "move" ? "Arraste um rabisco ou uma caixinha para mudar de lugar. Toque em um deles para poder apagar." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
+  $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : t === "move" ? "Arraste um rabisco ou uma caixinha para mudar de lugar. No rabisco selecionado, arraste as bolinhas das pontas para esticar ou girar." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
   if (t !== "text") annCloseText(); else annDraw();
 }
 function annCloseText() { A.pend = null; $("#aTextRow").hidden = true; $("#aText").blur(); requestAnimationFrame(annLayout); }
@@ -1800,13 +1801,25 @@ function annHitText(q) {
 }
 aCanvas.addEventListener("pointerdown", e => {
   if (A.ptr != null) return; A.ptr = e.pointerId; aCanvas.setPointerCapture(e.pointerId); const q = annPos(e);
+  if (A.tool === "move" && A.selIt?.t === "s" && A.selIt.pts.length > 1) {
+    const W = aCanvas.width, H = aCanvas.height, it = A.selIt, n = it.pts.length - 1, lim = Math.max(W, H) * 0.045;
+    const d0 = Math.hypot((it.pts[0][0] - q[0]) * W, (it.pts[0][1] - q[1]) * H), d1 = Math.hypot((it.pts[n][0] - q[0]) * W, (it.pts[n][1] - q[1]) * H);
+    if (Math.min(d0, d1) < lim) { A.mv = { it, end: d1 <= d0 ? n : 0, orig: it.pts.map(z => [z[0], z[1]]) }; return; }
+  }
   if (A.tool === "move") { const hit = annHitAny(q); A.selIt = hit; A.mv = hit ? { it: hit, last: q } : null; annDraw(); }
   else if (A.tool === "pen") { A.cur = { t: "s", c: A.color, w: A_SIZES[A.size].w, pts: [q] }; annDraw(); }
   else { const hit = annHitText(q); A.drag = { hit, start: q, moved: false, ox: hit ? hit.x - q[0] : 0, oy: hit ? hit.y - q[1] : 0 }; }
 });
 aCanvas.addEventListener("pointermove", e => {
   if (e.pointerId !== A.ptr) return; const q = annPos(e);
-  if (A.mv) { const dx = q[0] - A.mv.last[0], dy = q[1] - A.mv.last[1], it = A.mv.it; A.mv.last = q; if (it.t === "t") { it.x += dx; it.y += dy; } else it.pts = it.pts.map(z => [z[0] + dx, z[1] + dy]); annDraw(); }
+  if (A.mv?.orig) {
+    const W = aCanvas.width, H = aCanvas.height, o = A.mv.orig, n = o.length - 1, a = o[A.mv.end ? 0 : n], b = o[A.mv.end];
+    const ax = a[0] * W, ay = a[1] * H, vx = b[0] * W - ax, vy = b[1] * H - ay, wx = q[0] * W - ax, wy = q[1] * H - ay, l2 = vx * vx + vy * vy;
+    if (l2 < 1) A.mv.it.pts = o.map((z, i) => i === A.mv.end ? [q[0], q[1]] : z);
+    else { const re = (wx * vx + wy * vy) / l2, im = (wy * vx - wx * vy) / l2; A.mv.it.pts = o.map(z => { const px = z[0] * W - ax, py = z[1] * H - ay; return [(ax + px * re - py * im) / W, (ay + px * im + py * re) / H]; }); }
+    annDraw();
+  }
+  else if (A.mv) { const dx = q[0] - A.mv.last[0], dy = q[1] - A.mv.last[1], it = A.mv.it; A.mv.last = q; if (it.t === "t") { it.x += dx; it.y += dy; } else it.pts = it.pts.map(z => [z[0] + dx, z[1] + dy]); annDraw(); }
   else if (A.cur) { const l = A.cur.pts[A.cur.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.003) { A.cur.pts.push(q); annDraw(); } }
   else if (A.drag) { if (Math.hypot(q[0] - A.drag.start[0], q[1] - A.drag.start[1]) > 0.015) A.drag.moved = true; if (A.drag.hit && A.drag.moved) { A.drag.hit.x = q[0] + A.drag.ox; A.drag.hit.y = q[1] + A.drag.oy; annDraw(); } }
 });
