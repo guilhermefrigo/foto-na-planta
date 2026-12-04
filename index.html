@@ -127,7 +127,15 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 #aText{flex:1 1 180px;min-width:0;min-height:44px;border-radius:10px;border:1px solid #3b4247;background:#fff;color:#111;font:inherit;padding:0 12px}
 #aHint{font-size:13px;color:#b9c2c7;text-align:center}
 /* ---------- marcar na planta ---------- */
-#barMark{flex-direction:column;align-items:stretch;gap:8px}
+#barMark,#barExec{flex-direction:column;align-items:stretch;gap:8px}
+#barExec .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#barExec{max-width:100vw;box-sizing:border-box;overflow:hidden}
+#barExec .row.scroll{max-width:100%;min-width:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+#barExec .row.scroll .btn{flex:none;padding:0 12px;min-height:40px}
+#barExec .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#barExec select,#barExec input{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 10px;min-width:0;flex:1 1 120px}
+#barExec #xPd{flex:0 1 96px}
+#barExec #xInfo{text-align:center;font-size:13px}
 #barMark .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 #barMark .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #barMark .swatch{width:34px;height:34px;border-color:var(--line)}
@@ -201,6 +209,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
     <button class="btn" id="fixBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Estou aqui</button>
     <button class="btn shoot grow" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Nova foto</button>
     <button class="btn" id="markBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M3 21h18"/></svg>Marcar</button>
+    <button class="btn" id="execBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h6V8h10"/><circle cx="4" cy="18" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/><rect x="8" y="16" width="4" height="4"/></svg>Executivo</button>
     <button class="btn" id="fitBtn" aria-label="Enquadrar planta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div class="bottombar" id="barPlace" hidden>
@@ -241,6 +250,23 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
       <input id="kSize" type="range" min="1" max="100" value="40">
       <button class="btn" id="kUndo">Desfazer</button>
       <button class="btn primary" id="kDone">Concluir</button>
+    </div>
+  </div>
+  <div class="bottombar" id="barExec" hidden>
+    <div class="row scroll" id="xSys"></div>
+    <div class="row scroll" id="xTypes"></div>
+    <div class="row" id="xLineRow" hidden>
+      <select id="xFix" aria-label="Fixação"></select>
+      <select id="xDia" aria-label="Diâmetro"></select>
+      <input id="xPd" type="number" inputmode="numeric" placeholder="PD cm" aria-label="Altura ou pé-direito em centímetros">
+    </div>
+    <div class="note" id="xInfo"></div>
+    <div class="row">
+      <button class="btn" id="xHere" hidden>No ponto azul</button>
+      <button class="btn" id="xUndo">Desfazer</button>
+      <button class="btn primary" id="xEnd" hidden>Concluir trecho</button>
+      <button class="btn" id="xList">Lista</button>
+      <button class="btn" id="xDone">Fechar</button>
     </div>
   </div>
   <div class="bottombar" id="barCal" hidden>
@@ -604,6 +630,8 @@ function onTap(x, y) {
     onPickTap(q.u, q.v);
   } else if (S.mode === "path" && inside) {
     S.draft.path.push({ u: q.u, v: q.v }); updatePathBanner(); draw();
+  } else if (S.mode === "exec") {
+    xTap(x, y, q, inside);
   } else if (S.mode === "cal" && inside) {
     addCalPoint(q.u, q.v);
   }
@@ -656,6 +684,7 @@ function draw() {
   if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) { overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr); }
   const ctx = overlay.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (S.cfg?.marks?.length || K.cur) drawMarks(ctx, K.cur ? [...(S.cfg.marks || []), K.cur] : S.cfg.marks, toScreen, S.W * S.view.s);
+  if (S.cfg?.exec?.length || X.cur) drawExec(ctx, S.cfg.exec || [], toScreen, 1, X.cur, X.sel);
   const editingId = S.mode === "edit" ? S.draft?.id : null;
   for (const p of S.pagePhotos) {
     const path = S.mode === "path" && S.draft?.id === p.id ? S.draft.path : p.path;
@@ -1020,7 +1049,7 @@ $("#gpsBtn").onclick = () => {
 /* ---------- modos ---------- */
 function setMode(m) {
   S.mode = m;
-  $("#barView").hidden = m !== "view"; $("#barPlace").hidden = m !== "place"; $("#barEdit").hidden = m !== "edit"; $("#barCal").hidden = m !== "cal"; $("#barPath").hidden = m !== "path"; $("#barMark").hidden = m !== "mark"; if (m !== "mark") { K.cur = null; K.pend = null; $("#kTextRow").hidden = true; } $("#barTap").hidden = !["scale", "pdrstart", "pdrfix"].includes(m);
+  $("#barView").hidden = m !== "view"; $("#barPlace").hidden = m !== "place"; $("#barEdit").hidden = m !== "edit"; $("#barCal").hidden = m !== "cal"; $("#barPath").hidden = m !== "path"; $("#barExec").hidden = m !== "exec"; if (m !== "exec") { xFinish(true); X.sel = null; } $("#barMark").hidden = m !== "mark"; if (m !== "mark") { K.cur = null; K.pend = null; $("#kTextRow").hidden = true; } $("#barTap").hidden = !["scale", "pdrstart", "pdrfix"].includes(m);
   if (m === "view") { S.draft = null; $("#banner").hidden = true; stopGps(); }
   updateCompassChip(); draw();
 }
@@ -1170,6 +1199,7 @@ $("#mExport").onclick = async () => {
   const ctx = c.getContext("2d"); ctx.drawImage(plan, 0, 0);
   const k = Math.max(1, Math.max(S.W, S.H) / 1600);
   if (S.cfg.marks?.length) drawMarks(ctx, S.cfg.marks, (u, v) => ({ x: u * S.W, y: v * S.H }), S.W);
+  if (S.cfg.exec?.length) drawExec(ctx, S.cfg.exec, (u, v) => ({ x: u * S.W, y: v * S.H }), k);
   ctx.save(); ctx.scale(k, k);
   for (const p of S.pagePhotos) if (p.path?.length) drawPath(ctx, [p, ...p.path].map(q => ({ x: q.u * S.W / k, y: q.v * S.H / k })), "#e2561b");
   for (const p of S.pagePhotos) drawMarker(ctx, { x: p.u * S.W / k, y: p.v * S.H / k }, p.angle, String(p.num), { color: "#e2561b" });
@@ -1358,6 +1388,324 @@ function markUp(g) {
   }
 }
 
+/* ===================== Projeto executivo (pontos e linhas por sistema) ===================== */
+const X_CAT0 = { v: 1,
+  fix: ["Mão francesa", "Sobre a terça", "Sob a terça", "Suspenso em cabo de aço", "Abraçadeira na parede", "Em eletrocalha", "Embutido"],
+  sys: [
+    { id: "ala", name: "Alarme", c: "#d32f2f", pts: [
+        { code: "CA", name: "Central de alarme", g: "ca", fam: "Central de Alarme Com Tomada e Infra Galvanizada - WORKFLOW", tipo: "Ponto de Central de Alarme" },
+        { code: "AS", name: "Acionador + sirene", g: "ac", fam: "Acionador e Sirene com Infra Galvanizada - WORKFLOW", tipo: "Ponto de Alarme (AC+SR)" },
+        { code: "DP", name: "Detector pontual", g: "dp", fam: "Detector Pontual - WORKFLOW", tipo: "Ponto de Detecção Pontual" },
+        { code: "DL", name: "Detector linear", g: "sq", fam: "Detector de Fumaça Linear - WORKFLOW", tipo: "Ponto de Detecção Linear" },
+        { code: "MI", name: "Módulo isolador", g: "sq", fam: "Modulo Isolador de Curso Circuito", tipo: "Ponto de Central de Alarme" },
+        { code: "CP", name: "Caixa de passagem", g: "sq" } ],
+      lns: [ { code: "EL", name: "Eletroduto", meio: "aéreo", dias: ["20 mm", "25 mm", "32 mm", "40 mm"] },
+        { code: "KF", name: "Kanaflex enterrado", meio: "enterrado", dias: ["40 mm", "50 mm", "75 mm"] },
+        { code: "EC", name: "Eletrocalha", meio: "aéreo", dias: ["50x50", "100x50", "100x100", "200x100"] } ] },
+    { id: "ilu", name: "Iluminação de emergência", c: "#2e9d3f", pts: [
+        { code: "BS", name: "Bloco simples", g: "bs", fam: "Luminária de Emergência - WORKFLOW", tipo: "Ponto de Iluminação de Emergência", constr: "Bloco Simples + Tomada 2P" },
+        { code: "DF", name: "Duplo farol", g: "df", fam: "Luminária de Emergência - WORKFLOW", tipo: "Ponto de Iluminação de Emergência", constr: "Duplo Farol 1200 Lm + Tomada 2P" },
+        { code: "BZ", name: "Balizamento (placa)", g: "bz", fam: "Luminária de Emergência - WORKFLOW", tipo: "Ponto de Iluminação de Emergência", constr: "Balizamento (Placa) + Tomada 2P" },
+        { code: "QI", name: "Quadro de iluminação", g: "sq" },
+        { code: "CP", name: "Caixa de passagem", g: "sq" } ],
+      lns: [ { code: "EL", name: "Eletroduto", meio: "aéreo", dias: ["20 mm", "25 mm", "32 mm", "40 mm"] },
+        { code: "KF", name: "Kanaflex enterrado", meio: "enterrado", dias: ["40 mm", "50 mm", "75 mm"] },
+        { code: "EC", name: "Eletrocalha", meio: "aéreo", dias: ["50x50", "100x50", "100x100", "200x100"] } ] },
+    { id: "hid", name: "Hidrantes", c: "#1e6fd9", pts: [
+        { code: "HS", name: "Hidrante simples", g: "hs", fam: "Hidrantes - WORKFLOW", tipo: "Ponto de Hidrante", constr: "Nº de Registros = 1" },
+        { code: "HD", name: "Hidrante duplo", g: "hd", fam: "Hidrantes - WORKFLOW", tipo: "Ponto de Hidrante", constr: "Nº de Registros = 2" },
+        { code: "RC", name: "Recalque", g: "rc", fam: "Hidrantes - WORKFLOW", tipo: "Ponto de Hidrante", constr: "Recalque" },
+        { code: "TR", name: "Transição PEAD x Grooved", g: "sq", fam: "Transição Groove x Pead - WORKFLOW", tipo: "Ponto de transição PEAD x Grooved" } ],
+      lns: [ { code: "TG", name: "Tubo Grooved (aço galvanizado)", meio: "aéreo", dias: ['2.1/2" (65)', '3" (80)', '4" (100)', '6" (150)'] },
+        { code: "PE", name: "PEAD enterrado", meio: "enterrado", dias: ['2.1/2" (75)', '3" (90)', '4" (110)', '6" (160)'] } ] },
+    { id: "sen", name: "Sensores de transportadores", c: "#8e24aa", pts: [
+        { code: "TE", name: "Temperatura mancal elevador", g: "tx", fam: "Sensor Temperatura Elevador - WORKFLOW", tipo: "Ponto de Sensor Temperatuar Mancal Elevador" },
+        { code: "DE", name: "Desalinhamento correia elevador", g: "tx", fam: "Sensor Correia Elevador - WORKFLOW", tipo: "Ponto de Sensor Desalinhamento Correia Elevador" },
+        { code: "TM", name: "Temperatura mancal esteira", g: "tx", fam: "Sensor Temperatura Esteira - WORKFLOW", tipo: "Ponto de Sensor Temperatuar Mancal Esteira" },
+        { code: "CD", name: "Chave de desalinhamento esteira", g: "tx", fam: "Chave de desalinhamento Esteira - WORKFLOW", tipo: "Ponto de Chave Desalinhamento Esteira" },
+        { code: "CP", name: "Caixa de passagem", g: "sq" } ],
+      lns: [ { code: "EL", name: "Eletroduto", meio: "aéreo", dias: ["20 mm", "25 mm", "32 mm", "40 mm"] },
+        { code: "KF", name: "Kanaflex enterrado", meio: "enterrado", dias: ["40 mm", "50 mm", "75 mm"] } ] }
+  ] };
+const X_NEWC = ["#00838f", "#ef6c00", "#6d4c41", "#c2185b", "#455a64", "#827717"];
+var X = { cat: null, sys: "ala", tool: "sel", cur: null, fix: "", dia: "", pd: "", hist: [] };
+function xCat() {
+  if (!X.cat) { try { X.cat = JSON.parse(localStorage.getItem("fnp-cat")); } catch {} if (!X.cat?.sys?.length) X.cat = JSON.parse(JSON.stringify(X_CAT0)); }
+  return X.cat;
+}
+function xCatSave() { try { localStorage.setItem("fnp-cat", JSON.stringify(X.cat)); } catch {} }
+function xCatMerge(o) {
+  if (!o?.sys) return; const cat = xCat();
+  for (const f of o.fix || []) if (!cat.fix.includes(f)) cat.fix.push(f);
+  for (const s of o.sys) {
+    let m = cat.sys.find(z => z.id === s.id); if (!m) { cat.sys.push(JSON.parse(JSON.stringify(s))); continue; }
+    for (const t of s.pts || []) if (!m.pts.find(z => z.code === t.code)) m.pts.push(t);
+    for (const t of s.lns || []) { const e = m.lns.find(z => z.code === t.code); if (!e) m.lns.push(t); else for (const d of t.dias || []) if (!e.dias.includes(d)) e.dias.push(d); }
+  }
+  xCatSave();
+}
+const xSys = id => xCat().sys.find(s => s.id === id) || { id, name: id, c: "#555", pts: [], lns: [] };
+const xType = it => (it.k === "pt" ? xSys(it.sys).pts : xSys(it.sys).lns).find(t => t.code === it.code) || { code: it.code, name: it.code, g: "tx", dias: [] };
+function xLenM(it, cf, n) {
+  const ppmN = cf?.ppmN || (n === S.pageNum && pxPerM() ? pxPerM() / S.W : null), ar = cf?.ar || (n === S.pageNum ? S.H / S.W : null);
+  if (!ppmN || !ar || !it.pts) return null;
+  let d = 0; for (let i = 1; i < it.pts.length; i++) d += Math.hypot(it.pts[i][0] - it.pts[i - 1][0], (it.pts[i][1] - it.pts[i - 1][1]) * ar);
+  return d / ppmN;
+}
+const xNum = (v, d = 1) => v.toFixed(d).replace(".", ",");
+function xGlyph(ctx, g, x, y, r, c, code) {
+  ctx.save(); ctx.translate(x, y); ctx.lineWidth = r * 0.2; ctx.strokeStyle = c; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  const Wt = "#fff";
+  const txt = (t, col) => { ctx.fillStyle = col; ctx.font = `700 ${r * (t.length > 2 ? 0.7 : 0.95)}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, 0, r * 0.06); };
+  const box = (w, h, fill) => { ctx.beginPath(); ctx.rect(-w, -h, 2 * w, 2 * h); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+  const halo = (w, h) => { ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(-w - r * .25, -h - r * .25, 2 * w + r * .5, 2 * h + r * .5); };
+  const dot = (cx, cy, q, fill) => { ctx.beginPath(); ctx.arc(cx, cy, q, 0, 7); ctx.fillStyle = fill; ctx.fill(); };
+  const arrow = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), h = r * .38; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - h * Math.cos(a - .5), y2 - h * Math.sin(a - .5)); ctx.lineTo(x2 - h * Math.cos(a + .5), y2 - h * Math.sin(a + .5)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
+  const xo = (cx, cy, q) => { dot(cx, cy, q, Wt); ctx.beginPath(); ctx.arc(cx, cy, q, 0, 7); ctx.stroke(); const k = q * .7; ctx.beginPath(); ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k); ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k); ctx.stroke(); };
+  switch (g) {
+    case "bs": halo(r * 1.3, r * .5); box(r * 1.3, r * .5, c); dot(0, 0, r * .3, Wt); break;
+    case "df": halo(r * 1.1, r * .75); box(r * 1.1, r * .75, c); dot(-r * .5, 0, r * .32, Wt); dot(r * .5, 0, r * .32, Wt); break;
+    case "bz": halo(r * 1.25, r * .7); box(r * 1.25, r * .7, Wt); arrow(-r * .75, 0, r * .75, 0); break;
+    case "ca": halo(r * 1.25, r * .85); box(r * 1.25, r * .85, Wt); ctx.beginPath(); ctx.moveTo(-r * .7, -r * .22); ctx.lineTo(-r * .3, -r * .22); ctx.lineTo(r * .15, -r * .55); ctx.lineTo(r * .15, r * .55); ctx.lineTo(-r * .3, r * .22); ctx.lineTo(-r * .7, r * .22); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.beginPath(); ctx.arc(r * .2, 0, r * .45, -.8, .8); ctx.stroke(); break;
+    case "ac": halo(r, r); box(r, r, Wt); ctx.beginPath(); ctx.moveTo(-r * .5, -r * .6); ctx.lineTo(0, 0); ctx.lineTo(r * .5, -r * .6); ctx.moveTo(0, 0); ctx.lineTo(0, r * .65); ctx.stroke(); break;
+    case "dp": halo(r, r); box(r, r, Wt); ctx.beginPath(); ctx.moveTo(r * .25, -r * .7); ctx.lineTo(-r * .35, r * .05); ctx.lineTo(r * .3, -r * .05); ctx.lineTo(-r * .25, r * .7); ctx.stroke(); break;
+    case "hs": case "hd": halo(r * 1.1, r * 1.1); ctx.beginPath(); ctx.arc(0, r * .45, r * 1.05, Math.PI, 0); ctx.closePath(); ctx.fillStyle = Wt; ctx.fill(); ctx.stroke(); xo(0, r * .02, r * .36);
+      if (g === "hs") arrow(0, -r * .6, 0, -r * 1.45); else { arrow(-r * .5, -r * .5, -r * 1.1, -r * 1.35); arrow(r * .5, -r * .5, r * 1.1, -r * 1.35); } break;
+    case "rc": halo(r, r); dot(0, 0, r, Wt); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke(); xo(0, 0, r * .42); arrow(0, -r, 0, -r * 1.7); break;
+    case "sq": halo(r, r); box(r, r, Wt); txt(code, c); break;
+    default: dot(0, 0, r * 1.1, Wt); ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, 7); ctx.stroke(); txt(code, c);
+  }
+  ctx.restore();
+}
+function drawExec(ctx, list, map, k = 1, cur = null, sel = null) {
+  const r = 11 * k;
+  const stroke = (pts, c, dash, w) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.setLineDash([]); ctx.lineWidth = w + 2.5 * k; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.setLineDash(dash ? [9 * k, 7 * k] : []); ctx.stroke(); ctx.setLineDash([]); };
+  for (const it of list) {
+    if (it.k !== "ln") continue;
+    const s = xSys(it.sys), ty = xType(it), pts = it.pts.map(q => map(q[0], q[1]));
+    stroke(pts, s.c, ty.meio === "enterrado", (it.id === sel ? 5 : 3.2) * k);
+    let bi = 1, bd = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); if (d > bd) { bd = d; bi = i; } }
+    const lab = it.code + (it.dia ? " " + it.dia.replace(/\s*\(.*\)/, "") : "");
+    ctx.font = `700 ${10 * k}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`; const tw = ctx.measureText(lab).width;
+    if (bd > tw + 26 * k) {
+      const mx = (pts[bi].x + pts[bi - 1].x) / 2, my = (pts[bi].y + pts[bi - 1].y) / 2;
+      ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fillRect(mx - tw / 2 - 3 * k, my - 7 * k, tw + 6 * k, 14 * k);
+      ctx.fillStyle = s.c; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lab, mx, my + .5 * k);
+    }
+  }
+  if (cur?.pts.length) {
+    const s = xSys(cur.sys), pts = cur.pts.map(q => map(q[0], q[1]));
+    if (pts.length > 1) stroke(pts, s.c, xType(cur).meio === "enterrado", 3.2 * k);
+    for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, 5 * k, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = s.c; ctx.lineWidth = 2.5 * k; ctx.stroke(); }
+  }
+  for (const it of list) {
+    if (it.k !== "pt") continue;
+    const s = xSys(it.sys), ty = xType(it), p = map(it.u, it.v);
+    if (it.id === sel) { ctx.beginPath(); ctx.arc(p.x, p.y, r * 2, 0, 7); ctx.fillStyle = "rgba(255,214,0,.45)"; ctx.fill(); }
+    xGlyph(ctx, ty.g || "tx", p.x, p.y, r, s.c, it.code);
+  }
+}
+/* --- barra do modo --- */
+function xChip(label, on, glyph, c) {
+  const b = document.createElement("button"); b.className = "btn"; b.setAttribute("aria-pressed", on ? "true" : "false");
+  if (glyph) { const cv = document.createElement("canvas"); cv.width = cv.height = 56; cv.style.cssText = "width:28px;height:28px;flex:none"; const g = cv.getContext("2d"); if (glyph === "ln" || glyph === "ld") { g.strokeStyle = c; g.lineWidth = 6; g.lineCap = "round"; if (glyph === "ld") g.setLineDash([10, 9]); g.beginPath(); g.moveTo(6, 28); g.lineTo(50, 28); g.stroke(); } else xGlyph(g, glyph.g, 28, glyph.g === "hs" || glyph.g === "hd" || glyph.g === "rc" ? 34 : 28, 14, c, glyph.code); b.appendChild(cv); }
+  b.appendChild(document.createTextNode(label)); return b;
+}
+function xRenderBar() {
+  const cat = xCat(); if (!cat.sys.find(s => s.id === X.sys)) X.sys = cat.sys[0].id;
+  const s = xSys(X.sys), rs = $("#xSys"), rt = $("#xTypes"); rs.textContent = ""; rt.textContent = "";
+  for (const z of cat.sys) { const b = xChip(z.name, z.id === X.sys); b.style.borderBottom = `4px solid ${z.c}`; b.onclick = () => { xFinish(); X.sys = z.id; X.tool = "sel"; xRenderBar(); }; rs.appendChild(b); }
+  const ns = xChip("＋ Sistema", false); ns.onclick = xNewSys; rs.appendChild(ns);
+  const sel = xChip("Selecionar", X.tool === "sel"); sel.onclick = () => { xFinish(); X.tool = "sel"; xRenderBar(); }; rt.appendChild(sel);
+  for (const t of s.pts) { const b = xChip(t.name, X.tool.k === "pt" && X.tool.code === t.code, t, s.c); b.onclick = () => { xFinish(); X.tool = { k: "pt", code: t.code }; xRenderBar(); }; rt.appendChild(b); }
+  for (const t of s.lns) { const b = xChip(t.name, X.tool.k === "ln" && X.tool.code === t.code, t.meio === "enterrado" ? "ld" : "ln", s.c); b.onclick = () => { xFinish(); X.tool = { k: "ln", code: t.code }; X.dia = ""; xRenderBar(); }; rt.appendChild(b); }
+  const nt = xChip("＋ Novo tipo", false); nt.onclick = xNewType; rt.appendChild(nt);
+  const isLn = X.tool.k === "ln"; $("#xLineRow").hidden = !isLn;
+  if (isLn) {
+    const ty = xType({ k: "ln", sys: X.sys, code: X.tool.code });
+    if (!X.fix) X.fix = cat.fix[0]; if (!ty.dias.includes(X.dia)) X.dia = ty.dias[0] || "";
+    xFill($("#xFix"), cat.fix, X.fix, "＋ Outra fixação…"); xFill($("#xDia"), ty.dias, X.dia, "＋ Outro diâmetro…"); $("#xPd").value = X.pd;
+  }
+  xInfo();
+}
+function xFill(sel, list, val, addLabel) {
+  sel.textContent = ""; for (const v of list) { const o = document.createElement("option"); o.value = o.textContent = v; sel.appendChild(o); }
+  if (addLabel) { const o = document.createElement("option"); o.value = "__add"; o.textContent = addLabel; sel.appendChild(o); }
+  sel.value = val;
+}
+function xInfo() {
+  const el = $("#xInfo"); $("#xEnd").hidden = !X.cur; $("#xHere").hidden = !xLivePos();
+  if (X.cur) { const m = xLenM(X.cur, S.cfg, S.pageNum); el.textContent = X.cur.pts.length < 2 ? "Toque no próximo ponto do trecho." : `${X.cur.pts.length} pontos${m != null ? " · " + xNum(m) + " m" : ""}. Toque para continuar ou conclua o trecho.`; }
+  else if (X.tool === "sel") el.textContent = "Toque em um ponto ou linha para editar, ou escolha o que vai lançar.";
+  else if (X.tool.k === "pt") el.textContent = "Toque na planta onde fica o ponto.";
+  else el.textContent = pxPerM() ? "Toque no início do trecho e siga tocando nas curvas." : "Toque no início do trecho. Sem escala definida, o comprimento não é calculado.";
+}
+function xLivePos() {
+  if (P.on && P.phase === "track") return { u: clamp01(P.x / S.W), v: clamp01(P.y / S.H) };
+  const L = liveFix(); return L && L.u >= 0 && L.u <= 1 && L.v >= 0 && L.v <= 1 ? { u: L.u, v: L.v } : null;
+}
+function xSave() { S.cfg.exec = S.cfg.exec || []; S.cfg.ar = S.H / S.W; put("pages", S.cfg); }
+function xFinish(silent) {
+  if (!X.cur) return;
+  const c = X.cur; X.cur = null;
+  if (c.pts.length >= 2) { S.cfg.exec = S.cfg.exec || []; S.cfg.exec.push(c); X.hist.push(c.id); xSave(); if (!silent) { const m = xLenM(c, S.cfg, S.pageNum); toast(`Trecho salvo${m != null ? ": " + xNum(m) + " m" : ""}`); } }
+  if (S.mode === "exec") { xInfo(); draw(); }
+}
+function xHit(x, y) {
+  const list = S.cfg.exec || []; let best = null, bd = 24;
+  for (const it of list) if (it.k === "pt") { const c = toScreen(it.u, it.v), d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = it; } }
+  if (best) return best; bd = 16;
+  for (const it of list) if (it.k === "ln") for (let i = 1; i < it.pts.length; i++) {
+    const a = toScreen(it.pts[i - 1][0], it.pts[i - 1][1]), b = toScreen(it.pts[i][0], it.pts[i][1]);
+    const l2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, t = l2 ? Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / l2)) : 0;
+    const d = Math.hypot(a.x + t * (b.x - a.x) - x, a.y + t * (b.y - a.y) - y); if (d < bd) { bd = d; best = it; }
+  }
+  return best;
+}
+function xSnap(u, v) {
+  const p = toScreen(u, v); let best = null, bd = 20;
+  const tryPt = (a, b) => { const c = toScreen(a, b), d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = [a, b]; } };
+  for (const it of S.cfg.exec || []) { if (it.k === "pt") tryPt(it.u, it.v); else if (it.sys === X.sys) for (const q of it.pts) tryPt(q[0], q[1]); }
+  return best || [u, v];
+}
+function xTap(x, y, q, inside) {
+  const hit = X.cur ? null : xHit(x, y);
+  if (X.tool === "sel") { if (hit) xEdit(hit); return; }
+  if (X.tool.k === "pt") {
+    if (hit && hit.k === "pt") { xEdit(hit); return; }
+    if (!inside) return;
+    const it = { id: uid(), k: "pt", sys: X.sys, code: X.tool.code, u: q.u, v: q.v };
+    S.cfg.exec = S.cfg.exec || []; S.cfg.exec.push(it); X.hist.push(it.id); xSave(); draw(); return;
+  }
+  if (!inside) return;
+  const sp = xSnap(q.u, q.v);
+  if (!X.cur) { X.cur = { id: uid(), k: "ln", sys: X.sys, code: X.tool.code, pts: [sp], fix: X.fix, dia: X.dia }; if (X.pd) X.cur.pd = +X.pd; }
+  else { const l = X.cur.pts[X.cur.pts.length - 1]; if (l[0] !== sp[0] || l[1] !== sp[1]) X.cur.pts.push(sp); }
+  xInfo(); draw();
+}
+const X_IN = 'style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 12px;min-width:0;width:100%;box-sizing:border-box"';
+function xEdit(it) {
+  X.sel = it.id; draw();
+  const s = xSys(it.sys), ty = xType(it), cat = xCat(), m = it.k === "ln" ? xLenM(it, S.cfg, S.pageNum) : null, inner = $("#sheetInner");
+  inner.innerHTML = `<div class="sheet-head"><h2></h2><button class="btn ghost" data-a="close">Fechar</button></div>
+    <div class="note" id="xeSub"></div>
+    ${it.k === "ln" ? `<label class="note" for="xeFix">Fixação</label><select id="xeFix" ${X_IN}></select><label class="note" for="xeDia">Diâmetro</label><select id="xeDia" ${X_IN}></select>` : ""}
+    <label class="note" for="xePd">Altura / pé-direito (cm)</label><input id="xePd" type="number" inputmode="numeric" placeholder="Ex.: 600" ${X_IN}>
+    <label class="note" for="xeSt">Situação</label><select id="xeSt" ${X_IN}><option>Novo</option><option>Existente</option><option>Conferido no local</option><option>Divergente do projeto</option></select>
+    <label class="note" for="xeNote">Observação</label><input id="xeNote" type="text" maxlength="200" ${X_IN}>
+    <div class="actions"><button class="btn danger" data-a="del">Excluir</button><button class="btn primary" data-a="ok">Salvar</button></div>`;
+  inner.querySelector("h2").textContent = `${ty.name} (${it.code})`;
+  $("#xeSub").textContent = s.name + (it.k === "ln" ? ` · ${ty.meio || "aéreo"} · ${m != null ? xNum(m) + " m em planta" : "comprimento sem escala"}` : "");
+  if (it.k === "ln") { xFill($("#xeFix"), cat.fix.includes(it.fix) || !it.fix ? cat.fix : [...cat.fix, it.fix], it.fix || cat.fix[0]); const ds = ty.dias.includes(it.dia) || !it.dia ? ty.dias : [...ty.dias, it.dia]; xFill($("#xeDia"), ds, it.dia || ds[0] || ""); }
+  $("#xePd").value = it.pd ?? ""; $("#xeSt").value = it.st || "Novo"; $("#xeNote").value = it.note || "";
+  const done = () => { X.sel = null; closeSheet(); draw(); };
+  inner.onclick = e => {
+    const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+    if (a === "del") { S.cfg.exec = S.cfg.exec.filter(z => z.id !== it.id); xSave(); }
+    if (a === "ok") {
+      if (it.k === "ln") { it.fix = $("#xeFix").value; it.dia = $("#xeDia").value; }
+      const pd = parseFloat($("#xePd").value); if (pd > 0) it.pd = pd; else delete it.pd;
+      it.st = $("#xeSt").value; if (it.st === "Novo") delete it.st;
+      const n = $("#xeNote").value.trim(); if (n) it.note = n; else delete it.note; xSave();
+    }
+    done();
+  };
+  $("#sheet").hidden = false;
+}
+function xAsk(title, fields, okLabel, cb) {
+  const inner = $("#sheetInner");
+  inner.innerHTML = `<div class="sheet-head"><h2></h2></div>` + fields.map((f, i) => `<label class="note" for="xa${i}"></label>` + (f.opts ? `<select id="xa${i}" ${X_IN}></select>` : `<input id="xa${i}" type="text" maxlength="${f.max || 60}" ${X_IN}>`)).join("") + `<div class="actions"><button class="btn ghost" data-a="no">Cancelar</button><button class="btn primary" data-a="ok"></button></div>`;
+  inner.querySelector("h2").textContent = title; inner.querySelector('[data-a="ok"]').textContent = okLabel;
+  fields.forEach((f, i) => { inner.querySelector(`label[for="xa${i}"]`).textContent = f.label; const el = $("#xa" + i); if (f.opts) xFill(el, f.opts, f.opts[0]); else el.placeholder = f.ph || ""; });
+  inner.onclick = e => {
+    const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+    if (a === "ok") { const vals = fields.map((f, i) => $("#xa" + i).value.trim()); if (vals.some((v, i) => !v && !fields[i].optional)) { toast("Preencha os campos."); return; } closeSheet(); cb(vals); }
+    else { closeSheet(); xRenderBar(); }
+  };
+  $("#sheet").hidden = false;
+}
+function xNewSys() {
+  xFinish();
+  xAsk("Novo sistema", [{ label: "Nome do sistema", ph: "Ex.: SPDA, Sprinklers, Elétrica" }], "Criar", ([name]) => {
+    const cat = xCat(), id = "s" + Date.now().toString(36);
+    cat.sys.push({ id, name, c: X_NEWC[cat.sys.length % X_NEWC.length], pts: [{ code: "CP", name: "Caixa de passagem", g: "sq" }], lns: [{ code: "EL", name: "Eletroduto", meio: "aéreo", dias: ["20 mm", "25 mm", "32 mm", "40 mm"] }] });
+    xCatSave(); X.sys = id; X.tool = "sel"; xRenderBar();
+  });
+}
+function xNewType() {
+  xFinish(); const s = xSys(X.sys);
+  xAsk(`Novo tipo em ${s.name}`, [{ label: "Nome", ph: "Ex.: Botoeira da bomba" }, { label: "Sigla (2 ou 3 letras)", ph: "Ex.: BB", max: 3 }, { label: "É um ponto ou uma linha?", opts: ["Ponto", "Linha aérea", "Linha enterrada"] }, { label: "Diâmetros, separados por vírgula (só para linha)", ph: "Ex.: 20 mm, 25 mm", optional: true, max: 120 }], "Adicionar", ([name, code, kind, dias]) => {
+    code = code.toUpperCase();
+    if (kind === "Ponto") { if (s.pts.find(t => t.code === code)) { toast("Já existe um ponto com essa sigla neste sistema."); return; } s.pts.push({ code, name, g: "tx" }); X.tool = { k: "pt", code }; }
+    else { if (s.lns.find(t => t.code === code)) { toast("Já existe uma linha com essa sigla neste sistema."); return; } s.lns.push({ code, name, meio: kind === "Linha enterrada" ? "enterrado" : "aéreo", dias: dias.split(",").map(d => d.trim()).filter(Boolean) }); X.tool = { k: "ln", code }; X.dia = ""; }
+    xCatSave(); xRenderBar();
+  });
+}
+/* --- quantitativos e exportação --- */
+function xQuant(cfgs) {
+  const out = [];
+  for (const s of xCat().sys) {
+    const pm = new Map(), lm = new Map();
+    for (const n of Object.keys(cfgs)) for (const it of cfgs[n].exec || []) {
+      if (it.sys !== s.id) continue; const ty = xType(it);
+      if (it.k === "pt") { const k = `${it.code} · ${ty.name}`; pm.set(k, (pm.get(k) || 0) + 1); }
+      else { const k = `${ty.name}${it.dia ? " " + it.dia : ""} · ${it.fix || "sem fixação"}`, e = lm.get(k) || { n: 0, m: 0, miss: 0 }, m = xLenM(it, cfgs[n], +n); e.n++; if (m == null) e.miss++; else e.m += m; lm.set(k, e); }
+    }
+    if (!pm.size && !lm.size) continue;
+    out.push({ name: s.name, c: s.c, rows: [...[...pm].map(([k, v]) => [k, `${v} un`]), ...[...lm].map(([k, e]) => [k, e.miss === e.n ? `${e.n} trecho${e.n > 1 ? "s" : ""} (sem escala)` : `${xNum(e.m)} m${e.miss ? ` + ${e.miss} sem escala` : ""}`])] });
+  }
+  return out;
+}
+function xCsv(cfgs) {
+  const rows = [["Página", "Sistema", "Elemento", "Sigla", "Tipo", "Diâmetro", "Fixação", "Meio", "Altura/PD (cm)", "Situação", "Comprimento em planta (m)", "X (%)", "Y (%)", "X (m)", "Y (m)", "Observação"]];
+  for (const n of Object.keys(cfgs).sort((a, b) => a - b)) { const cf = cfgs[n];
+    for (const it of cf.exec || []) { const s = xSys(it.sys), ty = xType(it), m = it.k === "ln" ? xLenM(it, cf, +n) : null, sc = cf.ppmN && cf.ar;
+      rows.push([n, s.name, it.k === "pt" ? "Ponto" : "Linha", it.code, ty.name, it.dia || "", it.fix || "", it.k === "ln" ? ty.meio || "aéreo" : "", it.pd ?? "", it.st || "Novo", m != null ? xNum(m, 2) : "",
+        it.k === "pt" ? xNum(it.u * 100, 2) : "", it.k === "pt" ? xNum(it.v * 100, 2) : "", it.k === "pt" && sc ? xNum(it.u / cf.ppmN, 2) : "", it.k === "pt" && sc ? xNum(it.v * cf.ar / cf.ppmN, 2) : "", it.note || ""]); } }
+  return "﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n");
+}
+function xJson(cfgs) {
+  const r2 = v => Math.round(v * 100) / 100, f5 = v => Math.round(v * 1e5) / 1e5;
+  return JSON.stringify({ app: "foto-na-planta", tipo: "levantamento-executivo", versao: 1, exportado: new Date().toISOString(), pdf: S.pdf.name,
+    obs: "Coordenadas em fração da página exibida (f*), origem no canto superior esquerdo; *_m em metros quando a página tem escala. Comprimentos medidos em planta. pd em cm.",
+    paginas: Object.keys(cfgs).sort((a, b) => a - b).filter(n => cfgs[n].exec?.length).map(n => { const cf = cfgs[n], sc = cf.ppmN && cf.ar, xy = (u, v) => sc ? [r2(u / cf.ppmN), r2(v * cf.ar / cf.ppmN)] : null;
+      return { pagina: +n, largura_m: sc ? r2(1 / cf.ppmN) : null, altura_m: sc ? r2(cf.ar / cf.ppmN) : null,
+        pontos: cf.exec.filter(i => i.k === "pt").map(it => { const s = xSys(it.sys), ty = xType(it); return { id: it.id, sistema: s.name, sigla: it.code, tipo: ty.name, familia: ty.fam || null, tipo_revit: ty.tipo || null, construcao: ty.constr || null, fc: [f5(it.u), f5(it.v)], xy_m: xy(it.u, it.v), pd: it.pd ?? null, fase: it.st === "Existente" ? "existente" : "nova", situacao: it.st || "Novo", nota: it.note || null }; }),
+        trechos: cf.exec.filter(i => i.k === "ln").map(it => { const s = xSys(it.sys), ty = xType(it), m = xLenM(it, cf, +n); return { id: it.id, sistema: s.name, sigla: it.code, tipo: ty.name, meio: ty.meio || "aéreo", diametro: it.dia || null, fixacao: it.fix || null, pd: it.pd ?? null, fase: it.st === "Existente" ? "existente" : "nova", situacao: it.st || "Novo", vertices: it.pts.map(q => [f5(q[0]), f5(q[1])]), vertices_m: sc ? it.pts.map(q => xy(q[0], q[1])) : null, comprimento_m: m != null ? r2(m) : null, nota: it.note || null }; }) }; }) }, null, 1);
+}
+async function xList() {
+  xFinish(); const cfgs = await pageCfgs(S.pdf.id), q = xQuant(cfgs), inner = $("#sheetInner");
+  inner.innerHTML = `<div class="sheet-head"><h2>Quantitativos</h2><button class="btn ghost" data-a="close">Fechar</button></div><div id="xlBody" style="display:flex;flex-direction:column;gap:6px"></div><div class="note" id="xlNote"></div><div class="actions"><button class="btn" data-a="scale">Definir escala</button><button class="btn" data-a="json">Arquivo para o Revit</button><button class="btn primary" data-a="csv">Planilha (CSV)</button></div>`;
+  const body = $("#xlBody");
+  if (!q.length) body.textContent = "Nada lançado ainda neste PDF.";
+  for (const g of q) {
+    const h = document.createElement("div"); h.style.cssText = `font-weight:700;margin-top:6px;padding-left:8px;border-left:5px solid ${g.c}`; h.textContent = g.name; body.appendChild(h);
+    for (const [a, b] of g.rows) { const r = document.createElement("div"); r.style.cssText = "display:flex;justify-content:space-between;gap:12px;font-size:14px"; const l = document.createElement("span"), v = document.createElement("b"); l.textContent = a; v.textContent = b; v.style.whiteSpace = "nowrap"; r.append(l, v); body.appendChild(r); }
+  }
+  $("#xlNote").textContent = "Soma de todas as páginas deste PDF. Os comprimentos são medidos em planta (sem subidas e descidas)" + (pxPerM() ? "." : ". Esta página ainda não tem escala: defina para sair em metros.");
+  inner.onclick = e => {
+    const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return; const base = S.pdf.name.replace(/\.pdf$/i, "").replace(/[^\w\-]+/g, "_").slice(0, 60);
+    if (a === "close") closeSheet();
+    else if (a === "scale") { closeSheet(); startScale(() => { $("#execBtn").click(); }); }
+    else if (a === "csv") saveFile(`${base}_levantamento.csv`, new Blob([xCsv(cfgs)], { type: "text/csv" }));
+    else if (a === "json") saveFile(`${base}_levantamento_executivo.json`, new Blob([xJson(cfgs)], { type: "application/json" }));
+  };
+  $("#sheet").hidden = false;
+}
+$("#execBtn").onclick = () => { closeSheet(); S.sel = null; X.hist = []; setMode("exec"); xRenderBar(); };
+$("#xDone").onclick = () => { xFinish(); closeSheet(); setMode("view"); };
+$("#xEnd").onclick = () => { if (X.cur && X.cur.pts.length < 2) { X.cur = null; xInfo(); draw(); toast("Trecho descartado: precisa de pelo menos dois pontos."); } else xFinish(); };
+$("#xUndo").onclick = () => {
+  if (X.cur) { X.cur.pts.pop(); if (!X.cur.pts.length) X.cur = null; }
+  else { const id = X.hist.pop(); if (!id) { toast("Nada para desfazer."); return; } S.cfg.exec = (S.cfg.exec || []).filter(z => z.id !== id); xSave(); }
+  xInfo(); draw();
+};
+$("#xHere").onclick = () => { const L = xLivePos(); if (!L) { toast("Sem posição ao vivo no momento."); return; } const c = toScreen(L.u, L.v); xTap(c.x, c.y, L, true); };
+$("#xList").onclick = xList;
+$("#xFix").onchange = e => { if (e.target.value === "__add") { xAsk("Nova fixação", [{ label: "Como é a fixação?", ph: "Ex.: Perfilado com tirante" }], "Adicionar", ([v]) => { const cat = xCat(); if (!cat.fix.includes(v)) cat.fix.push(v); xCatSave(); X.fix = v; if (X.cur) X.cur.fix = v; xRenderBar(); }); return; } X.fix = e.target.value; if (X.cur) X.cur.fix = X.fix; };
+$("#xDia").onchange = e => { if (e.target.value === "__add") { xAsk("Novo diâmetro", [{ label: "Diâmetro ou seção", ph: 'Ex.: 50 mm ou 2"' }], "Adicionar", ([v]) => { const ty = xType({ k: "ln", sys: X.sys, code: X.tool.code }); if (!ty.dias.includes(v)) ty.dias.push(v); xCatSave(); X.dia = v; if (X.cur) X.cur.dia = v; xRenderBar(); }); return; } X.dia = e.target.value; if (X.cur) X.cur.dia = X.dia; };
+$("#xPd").oninput = e => { X.pd = e.target.value; if (X.cur) { if (+X.pd > 0) X.cur.pd = +X.pd; else delete X.cur.pd; } };
+
 /* ===================== Anotar foto (rabisco e texto) ===================== */
 const A = { p: null, bmp: null, items: [], color: "#e53935", tool: "pen", size: 1, cur: null, drag: null, pend: null, fresh: false, W: 1, H: 1 };
 const A_COLORS = ["#e53935", "#ffd600", "#00c853", "#1e88e5", "#ffffff", "#111111"];
@@ -1516,6 +1864,7 @@ async function renderMarkedPage(n, maxPx = 3200) {
   const k = Math.max(1, Math.max(c.width, c.height) / 1600);
   const cf = n === S.pageNum ? S.cfg : await get("pages", S.pdf.id + ":" + n);
   if (cf?.marks?.length) drawMarks(ctx, cf.marks, (u, v) => ({ x: u * c.width, y: v * c.height }), c.width);
+  if (cf?.exec?.length) drawExec(ctx, cf.exec, (u, v) => ({ x: u * c.width, y: v * c.height }), k);
   ctx.save(); ctx.scale(k, k);
   for (const p of S.photos.filter(x => x.page === n)) if (p.path?.length) drawPath(ctx, [p, ...p.path].map(q => ({ x: q.u * c.width / k, y: q.v * c.height / k })), "#e2561b");
   for (const p of S.photos.filter(x => x.page === n)) drawMarker(ctx, { x: p.u * c.width / k, y: p.v * c.height / k }, p.angle, String(p.num), { color: "#e2561b" });
@@ -1543,17 +1892,18 @@ async function exportZip(withPhotos = true) {
       meta.push(m);
     }
     if (withPhotos) zip.file("fotos.csv", "﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n"));
-    const pagesWith = [...new Set([...list.map(p => p.page), ...Object.keys(cfgs).filter(k => cfgs[k].marks?.length).map(Number)])].sort((a, b) => a - b);
+    const pagesWith = [...new Set([...list.map(p => p.page), ...Object.keys(cfgs).filter(k => cfgs[k].marks?.length || cfgs[k].exec?.length).map(Number)])].sort((a, b) => a - b);
     for (const n of pagesWith) {
       busy(`Desenhando a página ${n}…`);
       const c = await renderMarkedPage(n);
       zip.file(`plantas/Pagina_${String(n).padStart(2, "0")}_marcada.png`, await canvasBlob(c));
       c.width = c.height = 0;
     }
+    if (Object.values(cfgs).some(c => c.exec?.length)) { zip.file("levantamento.csv", xCsv(cfgs)); zip.file("levantamento_executivo.json", xJson(cfgs)); }
     const file = await get("files", S.pdf.id);
     zip.file("planta_original.pdf", file.data);
     zip.file("backup.json", JSON.stringify({ app: "foto-na-planta", versao: 1, exportado: new Date().toISOString(), pdf: { name: S.pdf.name, pages: S.pdf.pages },
-      paginas: Object.values(cfgs).map(c => { const { key, ...rest } = c; return { page: +key.split(":")[1], ...rest }; }), fotos: meta }, null, 1));
+      paginas: Object.values(cfgs).map(c => { const { key, ...rest } = c; return { page: +key.split(":")[1], ...rest }; }), fotos: meta, catalogo: xCat() }, null, 1));
     if (!withPhotos) zip.file("LEIA-ME.txt", "Planta calibrada do app Foto na Planta.\r\nNo app: Biblioteca > Restaurar backup (.zip) e escolha este arquivo.\r\nA escala, o norte e os pontos de GPS de cada página já vêm prontos.\r\n");
     busy("Compactando…");
     const out = await zip.generateAsync({ type: "blob", compression: "STORE" });
@@ -1562,7 +1912,7 @@ async function exportZip(withPhotos = true) {
   } catch (e) { console.error(e); unbusy(); toast("Não consegui gerar o pacote. Verifique a internet na primeira vez e tente de novo.", 5000); }
 }
 $("#mShare").onclick = () => { closeMenu(); exportZip(false); };
-async function hasContent() { if (S.photos.length) return true; const c = await pageCfgs(S.pdf.id); return Object.values(c).some(x => x.marks?.length); }
+async function hasContent() { if (S.photos.length) return true; const c = await pageCfgs(S.pdf.id); return Object.values(c).some(x => x.marks?.length || x.exec?.length); }
 $("#mZip").onclick = async () => { closeMenu(); if (!(await hasContent())) { toast("Ainda não há fotos nem marcações nesta planta."); return; } exportZip(); };
 
 /* ---------- Restaurar backup ---------- */
@@ -1575,6 +1925,7 @@ $("#zipInput").addEventListener("change", async e => {
     const bj = zip.file("backup.json"), pf = zip.file("planta_original.pdf");
     if (!bj || !pf) throw new Error("sem backup.json");
     const b = JSON.parse(await bj.async("string"));
+    if (b.catalogo) xCatMerge(b.catalogo);
     busy("Importando a planta…");
     const pdfId = await importPdf(await pf.async("blob"), b.pdf?.name || "planta.pdf");
     for (const pg of b.paginas || []) { const { page, ...rest } = pg; await put("pages", { north: null, gcp: [], ...rest, key: pdfId + ":" + page }); }
@@ -1620,7 +1971,7 @@ async function exportReport() {
     const list = [...S.photos].sort((a, b) => a.num - b.num);
     // 1) marcações nas pranchas originais (vetoriais)
     doc.getPages().forEach((pg, i) => {
-      const mine = list.filter(p => p.page === i + 1), pmarks = cfgs[i + 1]?.marks || []; if (!mine.length && !pmarks.length) return;
+      const mine = list.filter(p => p.page === i + 1), pmarks = cfgs[i + 1]?.marks || [], xl = cfgs[i + 1]?.exec || []; if (!mine.length && !pmarks.length && !xl.length) return;
       const box = pg.getCropBox(); const rot = norm360(pg.getRotation().angle);
       const R = Math.max(box.width, box.height) / 160, L = R * 4.2;
       {
@@ -1640,6 +1991,21 @@ async function exportReport() {
           const pts = m.pts.map(q => tp(q[0], q[1])), bw = Math.max(0.3, m.w * pwPt), hl = m.t === "h";
           if (pts.length === 1) { pg.drawCircle({ x: pts[0].x, y: pts[0].y, size: bw / 2, color: hex(m.c), opacity: hl ? 0.4 : 1 }); continue; }
           pg.drawSvgPath("M " + pts.map(q => `${q.x.toFixed(2)} ${(-q.y).toFixed(2)}`).join(" L "), { x: 0, y: 0, borderColor: hex(m.c), borderWidth: bw, borderOpacity: hl ? 0.4 : 1, borderLineCap: PDFLib.LineCapStyle.Round, ...(hl ? { blendMode: PDFLib.BlendMode.Multiply } : {}) });
+        }
+        const ctext = (t, X0, Y0, fs, col) => { t = latin(t); const w = bold.widthOfTextAtSize(t, fs), ox = -w / 2, oy = -fs * 0.36; pg.drawText(t, { x: X0 + ox * Math.cos(rr) - oy * Math.sin(rr), y: Y0 + ox * Math.sin(rr) + oy * Math.cos(rr), size: fs, font: bold, color: col, rotate: degrees(rot) }); };
+        for (const it of xl) {
+          if (it.k !== "ln") continue;
+          const sy = xSys(it.sys), ty = xType(it), pts = it.pts.map(q => tp(q[0], q[1])), bw = R * 0.2;
+          pg.drawSvgPath("M " + pts.map(q => `${q.x.toFixed(2)} ${(-q.y).toFixed(2)}`).join(" L "), { x: 0, y: 0, borderColor: hex(sy.c), borderWidth: bw, borderLineCap: PDFLib.LineCapStyle.Round, ...(ty.meio === "enterrado" ? { borderDashArray: [bw * 3, bw * 2.5] } : {}) });
+          let bi = 1, bd = 0; for (let j = 1; j < pts.length; j++) { const d = Math.hypot(pts[j].x - pts[j - 1].x, pts[j].y - pts[j - 1].y); if (d > bd) { bd = d; bi = j; } }
+          const lab = latin(it.code + (it.dia ? " " + it.dia.replace(/\s*\(.*\)/, "") : "")), fs = R * 0.5, tw = bold.widthOfTextAtSize(lab, fs);
+          if (bd > tw + R * 2) { const mx = (pts[bi].x + pts[bi - 1].x) / 2, my = (pts[bi].y + pts[bi - 1].y) / 2; pg.drawEllipse({ x: mx, y: my, xScale: rot === 90 || rot === 270 ? fs * 0.75 : tw / 2 + fs * 0.3, yScale: rot === 90 || rot === 270 ? tw / 2 + fs * 0.3 : fs * 0.75, color: WHITE, opacity: 0.92 }); ctext(lab, mx, my, fs, hex(sy.c)); }
+        }
+        for (const it of xl) {
+          if (it.k !== "pt") continue;
+          const sy = xSys(it.sys), o = tp(it.u, it.v);
+          pg.drawCircle({ x: o.x, y: o.y, size: R * 0.55, color: WHITE, borderColor: hex(sy.c), borderWidth: R * 0.14 });
+          ctext(it.code, o.x, o.y, R * (it.code.length > 2 ? 0.42 : 0.55), hex(sy.c));
         }
       }
       const toPdf = (u, v) => { const [ux, uy] = rot === 90 ? [v, u] : rot === 180 ? [1 - u, v] : rot === 270 ? [1 - v, 1 - u] : [u, 1 - v]; return { x: box.x + ux * box.width, y: box.y + uy * box.height }; };
@@ -1670,6 +2036,24 @@ async function exportReport() {
         pg.drawText(label, { x: X + ox * Math.cos(rr) - oy * Math.sin(rr), y: Y + ox * Math.sin(rr) + oy * Math.cos(rr), size: fs, font: bold, color: WHITE, rotate: degrees(rot) });
       }
     });
+    // 1b) quantitativos do projeto executivo
+    const xq = xQuant(cfgs);
+    if (xq.length) {
+      let qp = null, qy = 0; const QW = 595.28, QH = 841.89, QM = 40;
+      const np = () => { qp = doc.addPage([QW, QH]); qp.drawText(latin("Quantitativos do projeto executivo"), { x: QM, y: QH - QM, size: 13, font: bold, color: INK }); qp.drawText(latin("Comprimentos medidos em planta, sem subidas e descidas."), { x: QM, y: QH - QM - 15, size: 8.5, font, color: MUTED }); qy = QH - QM - 44; };
+      np();
+      for (const g of xq) {
+        if (qy < QM + 60) np();
+        const gc = rgb(parseInt(g.c.slice(1, 3), 16) / 255, parseInt(g.c.slice(3, 5), 16) / 255, parseInt(g.c.slice(5, 7), 16) / 255);
+        qp.drawRectangle({ x: QM, y: qy - 3, width: 4, height: 13, color: gc }); qp.drawText(latin(g.name), { x: QM + 10, y: qy, size: 11, font: bold, color: INK }); qy -= 18;
+        for (const [a, b] of g.rows) {
+          if (qy < QM + 14) np();
+          const bt = latin(b); qp.drawText(latin(a).slice(0, 80), { x: QM + 10, y: qy, size: 9.5, font, color: INK }); qp.drawText(bt, { x: QW - QM - bold.widthOfTextAtSize(bt, 9.5), y: qy, size: 9.5, font: bold, color: INK });
+          qp.drawLine({ start: { x: QM + 10, y: qy - 4 }, end: { x: QW - QM, y: qy - 4 }, thickness: .3, color: MUTED, opacity: .5 }); qy -= 15;
+        }
+        qy -= 10;
+      }
+    }
     // 2) páginas de fotos, A4 retrato, 2 por página
     const PW = 595.28, PH = 841.89, M = 40, CW = PW - 2 * M, SLOT = (PH - 2 * M - 30) / 2;
     const title = latin(S.pdf.name.replace(/\.pdf$/i, ""));
