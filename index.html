@@ -237,7 +237,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
       <button class="btn" data-k="e" aria-pressed="false">Borracha</button>
     </div>
     <div class="row">
-      <label id="kSizeLbl" for="kSize">Espessura</label>
+      <label id="kSizeLbl" for="kSize">Tamanho</label>
       <input id="kSize" type="range" min="1" max="100" value="40">
       <button class="btn" id="kUndo">Desfazer</button>
       <button class="btn primary" id="kDone">Concluir</button>
@@ -1247,10 +1247,11 @@ $("#listBtn").onclick = () => {
 
 /* ===================== Marcar na planta (marca-texto, caneta, texto) ===================== */
 const K_COLORS = ["#2e9d3f", "#e53935", "#a53bd6", "#ffd600", "#1e88e5", "#111111"];
-const K_RANGE = { h: [8, 70], p: [1.5, 14], t: [10, 54] }; // tamanho na tela, em px, no zoom atual
-const K = { tool: "h", color: K_COLORS[0], px: { h: 28, p: 4, t: 18 }, cur: null, pend: null };
-try { const sv = JSON.parse(localStorage.getItem("fnp-mark") || "null"); if (sv) { Object.assign(K.px, sv.px || {}); if (K_COLORS.includes(sv.color)) K.color = sv.color; } } catch {}
-const kSave = () => { try { localStorage.setItem("fnp-mark", JSON.stringify({ px: K.px, color: K.color })); } catch {} };
+const K_BASE = { h: 28, p: 4, t: 18 }, K_MIN = 0.35, K_MAX = 3; // tamanho na tela (px) no zoom atual; um fator só para todas as ferramentas
+const K = { tool: "h", color: K_COLORS[0], k: 1, px: { ...K_BASE }, cur: null, pend: null };
+function kScale(k) { K.k = Math.min(K_MAX, Math.max(K_MIN, k || 1)); K.px = { h: K_BASE.h * K.k, p: K_BASE.p * K.k, t: K_BASE.t * K.k }; }
+try { const sv = JSON.parse(localStorage.getItem("fnp-mark") || "null"); if (sv) { kScale(sv.k); if (K_COLORS.includes(sv.color)) K.color = sv.color; } } catch {}
+const kSave = () => { try { localStorage.setItem("fnp-mark", JSON.stringify({ k: K.k, color: K.color })); } catch {} };
 const marks = () => (S.cfg.marks = S.cfg.marks || []);
 const saveMarks = () => put("pages", S.cfg);
 $("#kColors").innerHTML = K_COLORS.map(c => `<button class="swatch" data-c="${c}" style="background:${c}" aria-label="Cor ${c}" aria-pressed="${c === K.color}"></button>`).join("");
@@ -1293,8 +1294,7 @@ function markHit(x, y) {
 }
 function kSetTool(t) {
   K.tool = t; document.querySelectorAll("#barMark [data-k]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === t));
-  const sz = $("#kSize"), has = t !== "e"; sz.disabled = !has; $("#kSizeLbl").textContent = t === "t" ? "Tamanho do texto" : "Espessura";
-  if (has) { const [a, b] = K_RANGE[t]; sz.value = Math.round((K.px[t] - a) / (b - a) * 99 + 1); }
+  $("#kSize").value = Math.round(Math.log(K.k / K_MIN) / Math.log(K_MAX / K_MIN) * 99 + 1);
   if (t !== "t") kCloseText();
   $("#banner").hidden = false;
   $("#banner").innerHTML = t === "h" ? "Passe o dedo para <b>marcar</b>. Use dois dedos para mover e dar zoom na planta."
@@ -1302,13 +1302,24 @@ function kSetTool(t) {
     : t === "t" ? "Toque na planta onde quer o <b>texto</b>. Arraste um texto para mover, toque nele para editar."
     : "Toque ou passe o dedo sobre uma marcação para <b>apagar</b>.";
 }
-$("#kSize").oninput = e => { if (K.tool === "e") return; const [a, b] = K_RANGE[K.tool]; K.px[K.tool] = a + (e.target.value - 1) / 99 * (b - a); kSave(); if (K.pend?.item) { K.pend.item.s = K.px.t / (S.W * S.view.s); draw(); } };
+$("#kSize").oninput = e => { kScale(K_MIN * Math.pow(K_MAX / K_MIN, (e.target.value - 1) / 99)); kSave(); kPreview(); if (K.pend?.item) { K.pend.item.s = K.px.t / (S.W * S.view.s); draw(); } };
 document.querySelectorAll("#barMark [data-k]").forEach(b => b.onclick = () => kSetTool(b.dataset.k));
 $("#kColors").onclick = e => {
   const b = e.target.closest("[data-c]"); if (!b) return; K.color = b.dataset.c; kSave();
   document.querySelectorAll("#kColors .swatch").forEach(x => x.setAttribute("aria-pressed", x === b));
   if (K.pend?.item) { K.pend.item.c = K.color; draw(); }
 };
+let kPrevT;
+function kPreview() {
+  // mostra por um instante, no meio da planta, como ficam marca-texto, caneta e texto no tamanho escolhido
+  draw(); const { w, h } = stageSize(), ctx = overlay.getContext("2d"), x = w / 2, y = Math.max(70, h - 70);
+  ctx.save(); ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1;
+  const bw = Math.min(w - 20, 300), bh = Math.max(64, K.px.h + 26); ctx.beginPath(); ctx.rect(x - bw / 2, y - bh / 2, bw, bh); ctx.fill(); ctx.stroke();
+  ctx.lineCap = "round"; ctx.globalAlpha = .4; ctx.strokeStyle = K.color; ctx.lineWidth = K.px.h; ctx.beginPath(); ctx.moveTo(x - bw / 2 + 30, y); ctx.lineTo(x - bw / 2 + 80, y); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.lineWidth = K.px.p; ctx.beginPath(); ctx.moveTo(x - 40, y + 8); ctx.lineTo(x - 20, y - 8); ctx.lineTo(x, y + 8); ctx.stroke();
+  ctx.fillStyle = K.color; ctx.font = `600 ${K.px.t}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = "middle"; ctx.fillText("Abc", x + 24, y);
+  ctx.restore(); clearTimeout(kPrevT); kPrevT = setTimeout(draw, 900);
+}
 function kCloseText() { K.pend = null; $("#kTextRow").hidden = true; $("#kText").blur(); requestAnimationFrame(draw); }
 function kOpenText(pend) { K.pend = pend; $("#kTextRow").hidden = false; $("#kText").value = pend.item ? pend.item.text : ""; $("#kTextDel").hidden = !pend.item; requestAnimationFrame(() => { draw(); $("#kText").focus(); }); }
 function kCommitText() {
@@ -1342,7 +1353,7 @@ function markUp(g) {
   if (K.tool === "t") {
     if (g.moved) { if (g.hit) saveMarks(); return; }
     const q = toPage(g.start.x, g.start.y);
-    if (g.hit) { K.px.t = Math.min(K_RANGE.t[1], Math.max(K_RANGE.t[0], g.hit.s * S.W * S.view.s)); kOpenText({ item: g.hit }); }
+    if (g.hit) kOpenText({ item: g.hit });
     else if (q.u >= 0 && q.u <= 1 && q.v >= 0 && q.v <= 1) kOpenText({ u: q.u, v: q.v });
   }
 }
