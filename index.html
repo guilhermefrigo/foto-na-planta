@@ -110,6 +110,22 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 .spinner{width:24px;height:24px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);flex:none}
 @media (prefers-reduced-motion:no-preference){.spinner{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
 .lib-actions{display:flex;gap:8px;flex-wrap:wrap}
+/* ---------- anotar foto ---------- */
+#annot{position:fixed;inset:0;background:#111;z-index:50;display:flex;flex-direction:column;color:#fff}
+#annot .a-top{display:flex;align-items:center;gap:8px;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+#annot .a-top .t{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#annot .btn{background:#2a2f33;border-color:#3b4247;color:#fff}
+#annot .btn.primary{background:#e2561b;border-color:#e2561b}
+#annot .btn.ghost{background:transparent;border-color:transparent}
+#annot .btn[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff}
+#aStage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#aCanvas{touch-action:none;display:block;max-width:100%;max-height:100%}
+#annot .a-tools{display:flex;flex-direction:column;gap:8px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));background:#1b1f22}
+#annot .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.swatch{width:36px;height:36px;border-radius:50%;border:2px solid #555;padding:0;cursor:pointer;flex:none}
+.swatch[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px}
+#aText{flex:1 1 180px;min-width:0;min-height:44px;border-radius:10px;border:1px solid #3b4247;background:#fff;color:#111;font:inherit;padding:0 12px}
+#aHint{font-size:13px;color:#b9c2c7;text-align:center}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:480px){
   .pdf-item{grid-template-columns:84px 1fr auto}
@@ -223,6 +239,29 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 
 <div id="sheet" class="sheet" hidden><div class="sheet-inner" id="sheetInner"></div></div>
 <div id="viewer" hidden><img id="viewerImg" alt="Foto em tela cheia"><button class="iconbtn" id="viewerClose" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="annot" hidden>
+  <div class="a-top">
+    <button class="btn ghost" id="aSkip">Pular</button>
+    <div class="t" id="aTitle">Anotar foto</div>
+    <button class="btn primary" id="aDone">Concluir</button>
+  </div>
+  <div id="aStage"><canvas id="aCanvas"></canvas></div>
+  <div class="a-tools">
+    <div class="row" id="aTextRow" hidden>
+      <input id="aText" type="text" maxlength="120" placeholder="Escreva o texto" autocomplete="off" aria-label="Texto da caixinha">
+      <button class="btn" id="aTextDel" hidden>Apagar</button>
+      <button class="btn primary" id="aTextOk">OK</button>
+    </div>
+    <div id="aHint">Desenhe com o dedo sobre a foto.</div>
+    <div class="row" id="aColors"></div>
+    <div class="row">
+      <button class="btn" id="aPen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Rabiscar</button>
+      <button class="btn" id="aTxt" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Texto</button>
+      <button class="btn" id="aSize" aria-label="Espessura">Traço médio</button>
+      <button class="btn" id="aUndo" aria-label="Desfazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>Desfazer</button>
+    </div>
+  </div>
+</div>
 <div id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1011,9 +1050,9 @@ async function onPhotoPicked(e) {
   await put("photos", rec);
   S.photos.push(rec); S.pagePhotos.push(rec);
   setMode("view"); buildPageSel(); updateListLbl();
-  S.sel = rec.id; draw(); openPhotoSheet(rec);
+  S.sel = rec.id; draw(); if (vid) openPhotoSheet(rec); else openAnnot(rec, true);
   const lbl = vid ? `Vídeo ${num} salvo` : `Foto ${num} salva`; const learned = learnFrom(rec, true); toast(learned ? `${lbl} · ${learned}` : lbl, learned ? 4000 : 2600);
-  if (opt("copy")) saveFile(photoFileName(rec), rec.blob);
+  if (vid && opt("copy")) saveFile(photoFileName(rec), rec.blob);
 }
 $("#camInput").addEventListener("change", onPhotoPicked);
 $("#galInput").addEventListener("change", onPhotoPicked);
@@ -1123,6 +1162,7 @@ function openPhotoSheet(p) {
     <label class="note" for="noteBox">Observação</label>
     <textarea id="noteBox" placeholder="Ex.: fissura na parede da sala 3, extintor sem sinalização…"></textarea>
     <div class="actions">
+      ${isVideo(p) ? "" : `<button class="btn" data-a="annot">${p.ann?.items?.length ? "Editar anotação" : "Rabiscar / escrever na foto"}</button>`}
       <button class="btn" data-a="edit">Ajustar posição e direção</button>
       ${isVideo(p) ? `<button class="btn" data-a="path">${p.path?.length ? "Editar trajeto" : "Desenhar trajeto"}</button>` : ""}
       <button class="btn" data-a="save">Salvar ${isVideo(p) ? "vídeo" : "foto"} no aparelho</button>
@@ -1135,6 +1175,7 @@ function openPhotoSheet(p) {
     const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
     if (a === "close") { S.sel = null; closeSheet(); draw(); }
     if (a === "edit") startEdit(p);
+    if (a === "annot") openAnnot(p, false);
     if (a === "path") startPath(p);
     if (a === "save") saveFile(photoFileName(p), p.blob);
     if (a === "del") {
@@ -1166,6 +1207,129 @@ $("#listBtn").onclick = () => {
     S.sel = p.id; draw(); openPhotoSheet(p);
   };
   $("#sheet").hidden = false;
+};
+
+/* ===================== Anotar foto (rabisco e texto) ===================== */
+const A = { p: null, bmp: null, items: [], color: "#e53935", tool: "pen", size: 1, cur: null, drag: null, pend: null, fresh: false, W: 1, H: 1 };
+const A_COLORS = ["#e53935", "#ffd600", "#00c853", "#1e88e5", "#ffffff", "#111111"];
+const A_SIZES = [{ n: "Traço fino", w: 0.004, t: 0.028 }, { n: "Traço médio", w: 0.008, t: 0.04 }, { n: "Traço grosso", w: 0.014, t: 0.058 }];
+const aCanvas = $("#aCanvas");
+$("#aColors").innerHTML = A_COLORS.map(c => `<button class="swatch" data-c="${c}" style="background:${c}" aria-label="Cor ${c}" aria-pressed="${c === A.color}"></button>`).join("");
+function annRender(ctx, W, H, bmp, items) {
+  ctx.drawImage(bmp, 0, 0, W, H); const mx = Math.max(W, H);
+  for (const it of items) {
+    if (it.t === "s") {
+      ctx.strokeStyle = ctx.fillStyle = it.c; ctx.lineWidth = it.w * mx; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (it.pts.length === 1) { ctx.beginPath(); ctx.arc(it.pts[0][0] * W, it.pts[0][1] * H, it.w * mx / 2, 0, 7); ctx.fill(); continue; }
+      ctx.beginPath(); it.pts.forEach((q, i) => i ? ctx.lineTo(q[0] * W, q[1] * H) : ctx.moveTo(q[0] * W, q[1] * H)); ctx.stroke();
+    } else {
+      const b = annTextBox(ctx, W, H, it); const dark = it.c === "#ffffff" || it.c === "#ffd600" || it.c === "#00c853";
+      ctx.fillStyle = dark ? "rgba(17,17,17,.82)" : "rgba(255,255,255,.88)"; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = it.c; ctx.lineWidth = Math.max(1, b.fs * 0.08); ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = it.c; ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.fillText(it.text, b.x + b.pad, b.y + b.h / 2 + b.fs * 0.04);
+    }
+  }
+}
+function annTextBox(ctx, W, H, it) {
+  const fs = it.s * Math.max(W, H); ctx.font = `600 ${fs}px "IBM Plex Sans", system-ui, sans-serif`;
+  const pad = fs * 0.35, tw = ctx.measureText(it.text).width, w = tw + pad * 2, h = fs * 1.5;
+  let x = it.x * W - w / 2, y = it.y * H - h / 2; x = Math.max(0, Math.min(W - w, x)); y = Math.max(0, Math.min(H - h, y));
+  return { x, y, w, h, fs, pad };
+}
+function annDraw() {
+  if (!A.bmp) return; const ctx = aCanvas.getContext("2d");
+  annRender(ctx, aCanvas.width, aCanvas.height, A.bmp, A.cur ? [...A.items, A.cur] : A.items);
+  $("#aUndo").disabled = !A.items.length;
+}
+function annLayout() {
+  if (!A.bmp) return; const st = $("#aStage").getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const k = Math.min(st.width / A.W, st.height / A.H); const cw = Math.max(1, Math.floor(A.W * k)), ch = Math.max(1, Math.floor(A.H * k));
+  aCanvas.style.width = cw + "px"; aCanvas.style.height = ch + "px"; aCanvas.width = Math.round(cw * dpr); aCanvas.height = Math.round(ch * dpr); annDraw();
+}
+window.addEventListener("resize", () => { if (!$("#annot").hidden) annLayout(); });
+function annSetTool(t) {
+  A.tool = t; $("#aPen").setAttribute("aria-pressed", t === "pen"); $("#aTxt").setAttribute("aria-pressed", t === "text");
+  $("#aSize").textContent = A_SIZES[A.size].n.replace("Traço", t === "text" ? "Texto" : "Traço");
+  $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
+  if (t === "pen") annCloseText();
+}
+function annCloseText() { A.pend = null; $("#aTextRow").hidden = true; $("#aText").blur(); requestAnimationFrame(annLayout); }
+function annOpenText(pend) {
+  A.pend = pend; $("#aTextRow").hidden = false; $("#aText").value = pend.item ? pend.item.text : ""; $("#aTextDel").hidden = !pend.item;
+  requestAnimationFrame(() => { annLayout(); $("#aText").focus(); });
+}
+function annCommitText() {
+  const v = $("#aText").value.trim(); const pd = A.pend; if (!pd) return;
+  if (pd.item) { if (v) pd.item.text = v; else A.items = A.items.filter(i => i !== pd.item); }
+  else if (v) A.items.push({ t: "t", c: A.color, s: A_SIZES[A.size].t, x: pd.x, y: pd.y, text: v });
+  annCloseText(); annDraw();
+}
+$("#aTextOk").onclick = annCommitText;
+$("#aText").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); annCommitText(); } });
+$("#aTextDel").onclick = () => { if (A.pend?.item) A.items = A.items.filter(i => i !== A.pend.item); annCloseText(); annDraw(); };
+$("#aPen").onclick = () => annSetTool("pen");
+$("#aTxt").onclick = () => annSetTool("text");
+$("#aSize").onclick = () => { A.size = (A.size + 1) % A_SIZES.length; annSetTool(A.tool); };
+$("#aUndo").onclick = () => { A.items.pop(); annDraw(); };
+$("#aColors").onclick = e => {
+  const b = e.target.closest("[data-c]"); if (!b) return; A.color = b.dataset.c;
+  document.querySelectorAll("#aColors .swatch").forEach(x => x.setAttribute("aria-pressed", x === b));
+  if (A.pend?.item) { A.pend.item.c = A.color; annDraw(); }
+};
+const annPos = e => { const r = aCanvas.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+function annHitText(q) {
+  const ctx = aCanvas.getContext("2d"), W = aCanvas.width, H = aCanvas.height;
+  for (let i = A.items.length - 1; i >= 0; i--) { const it = A.items[i]; if (it.t !== "t") continue; const b = annTextBox(ctx, W, H, it); if (q[0] * W >= b.x - 8 && q[0] * W <= b.x + b.w + 8 && q[1] * H >= b.y - 8 && q[1] * H <= b.y + b.h + 8) return it; }
+  return null;
+}
+aCanvas.addEventListener("pointerdown", e => {
+  if (A.ptr != null) return; A.ptr = e.pointerId; aCanvas.setPointerCapture(e.pointerId); const q = annPos(e);
+  if (A.tool === "pen") { A.cur = { t: "s", c: A.color, w: A_SIZES[A.size].w, pts: [q] }; annDraw(); }
+  else { const hit = annHitText(q); A.drag = { hit, start: q, moved: false, ox: hit ? hit.x - q[0] : 0, oy: hit ? hit.y - q[1] : 0 }; }
+});
+aCanvas.addEventListener("pointermove", e => {
+  if (e.pointerId !== A.ptr) return; const q = annPos(e);
+  if (A.cur) { const l = A.cur.pts[A.cur.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.003) { A.cur.pts.push(q); annDraw(); } }
+  else if (A.drag) { if (Math.hypot(q[0] - A.drag.start[0], q[1] - A.drag.start[1]) > 0.015) A.drag.moved = true; if (A.drag.hit && A.drag.moved) { A.drag.hit.x = q[0] + A.drag.ox; A.drag.hit.y = q[1] + A.drag.oy; annDraw(); } }
+});
+function annUp(e) {
+  if (e.pointerId !== A.ptr) return; A.ptr = null;
+  if (A.cur) { A.items.push(A.cur); A.cur = null; annDraw(); }
+  else if (A.drag) { const d = A.drag; A.drag = null; if (!d.moved) annOpenText(d.hit ? { item: d.hit } : { x: d.start[0], y: d.start[1] }); }
+}
+aCanvas.addEventListener("pointerup", annUp); aCanvas.addEventListener("pointercancel", annUp);
+async function openAnnot(p, fresh) {
+  closeSheet();
+  try { const src = p.orig || p.blob; A.bmp = await createImageBitmap(src, { imageOrientation: "from-image" }).catch(() => createImageBitmap(src)); }
+  catch { toast("Não consegui abrir esta foto para anotar."); if (fresh) annFinish(p, fresh); return; }
+  A.p = p; A.fresh = !!fresh; A.W = A.bmp.width; A.H = A.bmp.height; A.items = JSON.parse(JSON.stringify(p.ann?.items || [])); A.cur = null; A.pend = null; A.ptr = null;
+  $("#aTitle").textContent = `Anotar foto ${p.num}`; $("#aSkip").textContent = fresh ? "Pular" : "Cancelar";
+  $("#annot").hidden = false; annSetTool("pen"); annLayout();
+}
+function annClose() { $("#annot").hidden = true; if (A.bmp?.close) A.bmp.close(); A.bmp = null; }
+function annFinish(p, fresh) {
+  openPhotoSheet(p);
+  if (fresh && opt("copy")) saveFile(photoFileName(p), p.blob);
+}
+$("#aSkip").onclick = () => { const p = A.p, f = A.fresh; annClose(); annFinish(p, f); };
+$("#aDone").onclick = async () => {
+  if (A.pend) annCommitText();
+  const p = A.p, f = A.fresh, had = !!p.ann?.items?.length;
+  if (!A.items.length && !had) { annClose(); annFinish(p, f); return; }
+  busy("Salvando a anotação…");
+  try {
+    if (!A.items.length) { p.blob = p.orig; p.type = p.blob.type || p.type; delete p.orig; delete p.ann; }
+    else {
+      const k = Math.min(1, 3200 / Math.max(A.W, A.H)); const c = document.createElement("canvas"); c.width = Math.round(A.W * k); c.height = Math.round(A.H * k);
+      annRender(c.getContext("2d"), c.width, c.height, A.bmp, A.items);
+      const out = await canvasBlob(c, "image/jpeg", .9); c.width = c.height = 0;
+      if (!p.orig) p.orig = p.blob;
+      p.blob = out; p.type = "image/jpeg"; p.ann = { items: A.items };
+    }
+    try { p.thumb = await blobToCanvasThumb(p.blob, 360); } catch {}
+    await put("photos", p); toast(A.items.length ? "Anotação salva na foto" : "Anotação removida");
+  } catch (e) { console.error(e); toast("Não consegui salvar a anotação."); }
+  unbusy(); annClose(); annFinish(p, f);
 };
 
 /* ===================== Opções ===================== */
@@ -1223,7 +1387,9 @@ async function exportZip(withPhotos = true) {
       zip.file(fn, p.blob);
       rows.push([p.num, p.page, (p.u * 100).toFixed(2).replace(".", ","), (p.v * 100).toFixed(2).replace(".", ","), p.angle, rumo(p, cfgs[p.page]).replace("rumo ", ""), p.compass ?? "", p.posSrc, p.angleSrc,
         fmtDate(p.created), p.gps ? p.gps.lat.toFixed(7) : "", p.gps ? p.gps.lon.toFixed(7) : "", p.gps ? Math.round(p.gps.acc) : "", p.note || "", fn]);
-      const { blob, thumb, id, pdfId, ...rest } = p; meta.push({ ...rest, file: fn });
+      const { blob, thumb, id, pdfId, orig, ...rest } = p; const m = { ...rest, file: fn };
+      if (orig) { const e0 = ((orig.type || "").split("/")[1] || "jpg").replace("jpeg", "jpg"); m.origFile = `fotos/originais/Foto${String(p.num).padStart(2, "0")}_original.${e0}`; m.origType = orig.type || "image/jpeg"; zip.file(m.origFile, orig); }
+      meta.push(m);
     }
     if (withPhotos) zip.file("fotos.csv", "﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n"));
     const pagesWith = [...new Set(list.map(p => p.page))].sort((a, b) => a - b);
@@ -1266,8 +1432,9 @@ $("#zipInput").addEventListener("change", async e => {
       busy(`Importando foto ${++n} de ${b.fotos.length}…`);
       const blob = new Blob([await zf.async("arraybuffer")], { type: p.type || "image/jpeg" });
       let thumb = null; try { thumb = await blobToCanvasThumb(blob, 360); } catch {}
-      const { file, ...rest } = p;
-      await put("photos", { ...rest, id: uid(), pdfId, blob, thumb });
+      const { file, origFile, origType, ...rest } = p; const recN = { ...rest, id: uid(), pdfId, blob, thumb };
+      const zo = origFile && zip.file(origFile); if (zo) recN.orig = new Blob([await zo.async("arraybuffer")], { type: origType || "image/jpeg" }); else delete recN.ann;
+      await put("photos", recN);
     }
     unbusy(); toast(n ? `Backup restaurado: ${n} fotos` : "Planta calibrada importada: escala, norte e GPS já estão prontos"); renderLibrary();
   } catch (err) { console.error(err); unbusy(); toast("Este arquivo não é um backup do app (precisa ter backup.json e planta_original.pdf).", 5000); }
