@@ -313,6 +313,8 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
     <div class="row">
       <button class="btn" id="aPen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Rabiscar</button>
       <button class="btn" id="aTxt" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Texto</button>
+      <button class="btn" id="aMov" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Mover</button>
+      <button class="btn" id="aDel" hidden>Apagar</button>
       <button class="btn" id="aSize" aria-label="Espessura">Traço médio</button>
       <button class="btn" id="aUndo" aria-label="Desfazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>Desfazer</button>
     </div>
@@ -1737,6 +1739,21 @@ function annDraw() {
   if (!A.bmp) return; const ctx = aCanvas.getContext("2d");
   annRender(ctx, aCanvas.width, aCanvas.height, A.bmp, A.cur ? [...A.items, A.cur] : A.items);
   $("#aUndo").disabled = !A.items.length;
+  if (A.selIt && !A.items.includes(A.selIt)) A.selIt = null;
+  $("#aDel").hidden = !(A.tool === "move" && A.selIt);
+  if (A.tool === "move" && A.selIt) {
+    const W = aCanvas.width, H = aCanvas.height, it = A.selIt; let x0, y0, x1, y1;
+    if (it.t === "t") { const b = annTextBox(ctx, W, H, it); x0 = b.x; y0 = b.y; x1 = b.x + b.w; y1 = b.y + b.h; }
+    else { x0 = Math.min(...it.pts.map(q => q[0])) * W; x1 = Math.max(...it.pts.map(q => q[0])) * W; y0 = Math.min(...it.pts.map(q => q[1])) * H; y1 = Math.max(...it.pts.map(q => q[1])) * H; }
+    const m = Math.max(W, H) * 0.02; ctx.save(); ctx.setLineDash([m * .6, m * .45]); ctx.lineWidth = Math.max(2, m * .14); ctx.strokeStyle = "#fff"; ctx.strokeRect(x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m); ctx.lineDashOffset = m * .5; ctx.strokeStyle = "#111"; ctx.strokeRect(x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m); ctx.restore();
+  }
+}
+function annHitAny(q) {
+  const t = annHitText(q); if (t) return t;
+  const W = aCanvas.width, H = aCanvas.height, x = q[0] * W, y = q[1] * H; let best = null, bd = Math.max(W, H) * 0.045;
+  for (const it of A.items) { if (it.t !== "s") continue;
+    for (let i = 0; i < it.pts.length; i++) { const a = it.pts[Math.max(0, i - 1)], b = it.pts[i], ax = a[0] * W, ay = a[1] * H, bx = b[0] * W, by = b[1] * H, l2 = (bx - ax) ** 2 + (by - ay) ** 2, k = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l2)) : 0, d = Math.hypot(ax + k * (bx - ax) - x, ay + k * (by - ay) - y); if (d <= bd) { bd = d; best = it; } } }
+  return best;
 }
 function annLayout() {
   if (!A.bmp) return; const st = $("#aStage").getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1745,10 +1762,10 @@ function annLayout() {
 }
 window.addEventListener("resize", () => { if (!$("#annot").hidden) annLayout(); });
 function annSetTool(t) {
-  A.tool = t; $("#aPen").setAttribute("aria-pressed", t === "pen"); $("#aTxt").setAttribute("aria-pressed", t === "text");
+  A.tool = t; $("#aPen").setAttribute("aria-pressed", t === "pen"); $("#aTxt").setAttribute("aria-pressed", t === "text"); $("#aMov").setAttribute("aria-pressed", t === "move"); if (t !== "move") A.selIt = null;
   $("#aSize").textContent = A_SIZES[A.size].n.replace("Traço", t === "text" ? "Texto" : "Traço");
-  $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
-  if (t === "pen") annCloseText();
+  $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : t === "move" ? "Arraste um rabisco ou uma caixinha para mudar de lugar. Toque em um deles para poder apagar." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
+  if (t !== "text") annCloseText(); else annDraw();
 }
 function annCloseText() { A.pend = null; $("#aTextRow").hidden = true; $("#aText").blur(); requestAnimationFrame(annLayout); }
 function annOpenText(pend) {
@@ -1766,6 +1783,8 @@ $("#aText").addEventListener("keydown", e => { if (e.key === "Enter") { e.preven
 $("#aTextDel").onclick = () => { if (A.pend?.item) A.items = A.items.filter(i => i !== A.pend.item); annCloseText(); annDraw(); };
 $("#aPen").onclick = () => annSetTool("pen");
 $("#aTxt").onclick = () => annSetTool("text");
+$("#aMov").onclick = () => annSetTool("move");
+$("#aDel").onclick = () => { if (A.selIt) A.items = A.items.filter(i => i !== A.selIt); A.selIt = null; annDraw(); };
 $("#aSize").onclick = () => { A.size = (A.size + 1) % A_SIZES.length; annSetTool(A.tool); };
 $("#aUndo").onclick = () => { A.items.pop(); annDraw(); };
 $("#aColors").onclick = e => {
@@ -1781,16 +1800,19 @@ function annHitText(q) {
 }
 aCanvas.addEventListener("pointerdown", e => {
   if (A.ptr != null) return; A.ptr = e.pointerId; aCanvas.setPointerCapture(e.pointerId); const q = annPos(e);
-  if (A.tool === "pen") { A.cur = { t: "s", c: A.color, w: A_SIZES[A.size].w, pts: [q] }; annDraw(); }
+  if (A.tool === "move") { const hit = annHitAny(q); A.selIt = hit; A.mv = hit ? { it: hit, last: q } : null; annDraw(); }
+  else if (A.tool === "pen") { A.cur = { t: "s", c: A.color, w: A_SIZES[A.size].w, pts: [q] }; annDraw(); }
   else { const hit = annHitText(q); A.drag = { hit, start: q, moved: false, ox: hit ? hit.x - q[0] : 0, oy: hit ? hit.y - q[1] : 0 }; }
 });
 aCanvas.addEventListener("pointermove", e => {
   if (e.pointerId !== A.ptr) return; const q = annPos(e);
-  if (A.cur) { const l = A.cur.pts[A.cur.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.003) { A.cur.pts.push(q); annDraw(); } }
+  if (A.mv) { const dx = q[0] - A.mv.last[0], dy = q[1] - A.mv.last[1], it = A.mv.it; A.mv.last = q; if (it.t === "t") { it.x += dx; it.y += dy; } else it.pts = it.pts.map(z => [z[0] + dx, z[1] + dy]); annDraw(); }
+  else if (A.cur) { const l = A.cur.pts[A.cur.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.003) { A.cur.pts.push(q); annDraw(); } }
   else if (A.drag) { if (Math.hypot(q[0] - A.drag.start[0], q[1] - A.drag.start[1]) > 0.015) A.drag.moved = true; if (A.drag.hit && A.drag.moved) { A.drag.hit.x = q[0] + A.drag.ox; A.drag.hit.y = q[1] + A.drag.oy; annDraw(); } }
 });
 function annUp(e) {
   if (e.pointerId !== A.ptr) return; A.ptr = null;
+  if (A.mv) { A.mv = null; return; }
   if (A.cur) { A.items.push(A.cur); A.cur = null; annDraw(); }
   else if (A.drag) { const d = A.drag; A.drag = null; if (!d.moved) annOpenText(d.hit ? { item: d.hit } : { x: d.start[0], y: d.start[1] }); }
 }
@@ -1799,7 +1821,7 @@ async function openAnnot(p, fresh) {
   closeSheet();
   try { const src = p.orig || p.blob; A.bmp = await createImageBitmap(src, { imageOrientation: "from-image" }).catch(() => createImageBitmap(src)); }
   catch { toast("Não consegui abrir esta foto para anotar."); if (fresh) annFinish(p, fresh); return; }
-  A.p = p; A.fresh = !!fresh; A.W = A.bmp.width; A.H = A.bmp.height; A.items = JSON.parse(JSON.stringify(p.ann?.items || [])); A.cur = null; A.pend = null; A.ptr = null;
+  A.p = p; A.fresh = !!fresh; A.W = A.bmp.width; A.H = A.bmp.height; A.items = JSON.parse(JSON.stringify(p.ann?.items || [])); A.cur = null; A.pend = null; A.ptr = null; A.selIt = null; A.mv = null;
   $("#aTitle").textContent = `Anotar foto ${p.num}`; $("#aSkip").textContent = fresh ? "Pular" : "Cancelar";
   $("#annot").hidden = false; annSetTool("pen"); annLayout();
 }
