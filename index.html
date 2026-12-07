@@ -155,17 +155,6 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 .qc[aria-pressed="true"]{font-weight:700}
 .qsep{flex:none;width:1px;align-self:stretch;margin:8px 1px;background:var(--line)}
 #kText{flex:1 1 180px;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
-.fs-ctl,.fab-cam{display:none}
-#docView.full .topbar,#docView.full #barView{display:none}
-#docView.full.mode-view .fs-ctl{display:flex;position:absolute;z-index:6;top:calc(8px + env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));gap:8px;align-items:center;pointer-events:none}
-#docView.full.mode-view .fs-ctl>*{pointer-events:auto}
-.fab-s{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;flex:none}
-.fab-s svg{width:22px;height:22px}
-.fab-s[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.fs-page{margin-right:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer}
-#docView.full.mode-view .fab-cam{display:flex;position:absolute;z-index:6;right:max(14px,env(safe-area-inset-right,0px));bottom:14px;width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:var(--mark);color:#fff;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}
-.fab-cam svg{width:30px;height:30px}
-#docView.full #banner{top:64px}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:480px){
   .pdf-item{grid-template-columns:84px 1fr auto}
@@ -217,7 +206,6 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
       <select id="pageSel" aria-label="Página"></select>
       <button class="iconbtn" id="nextPage" aria-label="Próxima página"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 7l5 5-5 5"/></svg></button>
     </div>
-    <button class="iconbtn" id="fullBtn" aria-label="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button class="iconbtn" id="menuBtn" aria-label="Mais opções"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
   <div id="stage">
@@ -225,13 +213,6 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
     <canvas id="overlay"></canvas>
     <div id="loading">Carregando planta…</div>
     <div id="banner" hidden></div>
-    <div class="fs-ctl" id="fsTop">
-      <button class="fab-s" id="fsExit" aria-label="Sair da tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
-      <span class="fs-page" id="fsPage"></span>
-      <button class="fab-s" id="fsLoc" aria-label="Minha posição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
-      <button class="fab-s" id="fsFit" aria-label="Enquadrar planta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="7" width="14" height="10" rx="1"/><path d="M2 4h4M18 4h4M2 20h4M18 20h4"/></svg></button>
-    </div>
-    <button class="fab-cam" id="fsCam" aria-label="Nova foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <div class="compass-chip" id="compassChip" hidden><span class="dot"></span><span id="compassTxt">Bússola</span></div>
   </div>
   <div class="bottombar" id="kTextRow" hidden>
@@ -555,7 +536,7 @@ function buildPageSel() {
 }
 async function showPage(n) {
   setMode("view"); closeSheet();
-  S.pageNum = n; try { localStorage.setItem("fnp-page-" + S.pdf.id, n); } catch {} try { fsInfo(); } catch {}
+  S.pageNum = n; try { localStorage.setItem("fnp-page-" + S.pdf.id, n); } catch {}
   S.pagePhotos = S.photos.filter(p => p.page === n);
   S.cfg = (await get("pages", pageKey())) || { key: pageKey(), north: null, gcp: [] };
   buildPageSel(); updateListLbl(); updateGpsBtn();
@@ -605,7 +586,6 @@ window.addEventListener("resize", () => { if (!$("#docView").hidden) { draw(); }
 
 const ptrs = new Map(); let gesture = null;
 stage.addEventListener("pointerdown", e => {
-  if (e.target.closest(".fs-ctl,.fab-cam")) return;
   stage.setPointerCapture(e.pointerId);
   const r = stage.getBoundingClientRect(); const p = { x: e.clientX - r.left, y: e.clientY - r.top };
   ptrs.set(e.pointerId, p);
@@ -1095,7 +1075,7 @@ $("#gpsBtn").onclick = () => {
 /* ---------- modos ---------- */
 function setMode(m) {
   S.mode = m;
-  $("#barView").hidden = m !== "view"; $("#barPlace").hidden = m !== "place"; $("#barEdit").hidden = m !== "edit"; $("#barCal").hidden = m !== "cal"; $("#barPath").hidden = m !== "path"; $("#barExec").hidden = m !== "exec"; if (m !== "exec") { xFinish(true); X.sel = null; } $("#barMark").hidden = m !== "mark"; $("#barQuick").hidden = m !== "view"; $("#docView").classList.toggle("mode-view", m === "view"); if (m !== "mark" && m !== "view") { K.cur = null; K.pend = null; $("#kTextRow").hidden = true; } else if (m === "view" && K.quick === "nav" && K.pend) kCloseText(); $("#barTap").hidden = !["scale", "pdrstart", "pdrfix"].includes(m);
+  $("#barView").hidden = m !== "view"; $("#barPlace").hidden = m !== "place"; $("#barEdit").hidden = m !== "edit"; $("#barCal").hidden = m !== "cal"; $("#barPath").hidden = m !== "path"; $("#barExec").hidden = m !== "exec"; if (m !== "exec") { xFinish(true); X.sel = null; } $("#barMark").hidden = m !== "mark"; $("#barQuick").hidden = m !== "view"; if (m !== "mark" && m !== "view") { K.cur = null; K.pend = null; $("#kTextRow").hidden = true; } else if (m === "view" && K.quick === "nav" && K.pend) kCloseText(); $("#barTap").hidden = !["scale", "pdrstart", "pdrfix"].includes(m);
   if (m === "view") { S.draft = null; $("#banner").hidden = true; stopGps(); }
   updateCompassChip(); draw();
 }
@@ -1777,29 +1757,6 @@ $("#xList").onclick = xList;
 $("#xFix").onchange = e => { if (e.target.value === "__add") { xAsk("Nova fixação", [{ label: "Como é a fixação?", ph: "Ex.: Perfilado com tirante" }], "Adicionar", ([v]) => { const cat = xCat(); if (!cat.fix.includes(v)) cat.fix.push(v); xCatSave(); X.fix = v; if (X.cur) X.cur.fix = v; xRenderBar(); }); return; } X.fix = e.target.value; if (X.cur) X.cur.fix = X.fix; };
 $("#xDia").onchange = e => { if (e.target.value === "__add") { xAsk("Novo diâmetro", [{ label: "Diâmetro ou seção", ph: 'Ex.: 50 mm ou 2"' }], "Adicionar", ([v]) => { const ty = xType({ k: "ln", sys: X.sys, code: X.tool.code }); if (!ty.dias.includes(v)) ty.dias.push(v); xCatSave(); X.dia = v; if (X.cur) X.cur.dia = v; xRenderBar(); }); return; } X.dia = e.target.value; if (X.cur) X.cur.dia = X.dia; };
 $("#xPd").oninput = e => { X.pd = e.target.value; if (X.cur) { if (+X.pd > 0) X.cur.pd = +X.pd; else delete X.cur.pd; } };
-
-/* ---------- tela cheia ---------- */
-function fsSet(on, fromApi) {
-  $("#docView").classList.toggle("full", on);
-  try { localStorage.setItem("fnp-full", on ? "1" : "0"); } catch {}
-  if (!fromApi) {
-    try {
-      if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-      else if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    } catch {}
-  }
-  fsInfo(); requestAnimationFrame(() => { draw(); });
-}
-function fsInfo() { const n = S.pdf?.pages || 1; $("#fsPage").textContent = n > 1 ? `Pág. ${S.pageNum}/${n}` : (S.pdf?.name || "").replace(/\.pdf$/i, "").slice(0, 28); $("#fsLoc").setAttribute("aria-pressed", $("#locBtn").getAttribute("aria-pressed")); }
-$("#fullBtn").onclick = () => fsSet(true);
-$("#fsExit").onclick = () => fsSet(false);
-$("#fsCam").onclick = () => $("#newBtn").click();
-$("#fsFit").onclick = () => $("#fitBtn").click();
-$("#fsLoc").onclick = () => { $("#locBtn").click(); setTimeout(fsInfo, 50); };
-$("#fsPage").onclick = () => { if ((S.pdf?.pages || 1) > 1) fsSet(false); };
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && $("#docView").classList.contains("full")) requestAnimationFrame(draw); });
-new MutationObserver(fsInfo).observe($("#locBtn"), { attributes: true, attributeFilter: ["aria-pressed"] });
-try { if (localStorage.getItem("fnp-full") === "1") $("#docView").classList.add("full"); } catch {}
 
 /* ===================== Anotar foto (rabisco e texto) ===================== */
 const A = { p: null, bmp: null, items: [], color: "#e53935", tool: "pen", size: 1, cur: null, drag: null, pend: null, fresh: false, W: 1, H: 1 };
