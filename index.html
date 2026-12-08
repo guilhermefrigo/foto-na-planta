@@ -316,7 +316,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 20 · 08/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 21 · 08/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -1886,12 +1886,14 @@ async function exportReport2() {
       if (sec.loose.length) groups.push(mkGroup(sec, sec.loose, sec.zones.length ? "Fotos · visão geral" : "Fotos", sec.page));
       for (const z of sec.zones) { z.page = doc.addPage([PW, PH]); z.group = mkGroup(sec, z.photos, `Fotos · Zona ${z.letter}`, z.page); groups.push(z.group); }
     }
-    const COLS = 4, GAP = 14, CW = (FW - GAP * (COLS - 1)) / COLS, CH = (PH - HEAD - M - GAP) / 2, CAP = 50;
-    for (const g of groups) g.pages.forEach(gp => gp.photos.forEach((p, i) => { const col = i % COLS, row = Math.floor(i / COLS); where[p.id] = { page: gp.page, x: M + col * (CW + GAP), top: PH - HEAD - row * (CH + GAP), group: g }; }));
+    const COLS = 4, GAP = 14, TOP0 = PH - HEAD - 8, CW = (FW - GAP * (COLS - 1)) / COLS, CH = (TOP0 - M - GAP) / 2, CAP = 50, balloonAt = new Map();
+    for (const g of groups) g.pages.forEach(gp => gp.photos.forEach((p, i) => { const col = i % COLS, row = Math.floor(i / COLS); where[p.id] = { page: gp.page, x: M + col * (CW + GAP), top: TOP0 - row * (CH + GAP), group: g }; }));
     // ---- utilitários
     const link = (page, x0, y0, x1, y1, target, top) => {
-      const dest = doc.context.obj([target.ref, PDFName.of("XYZ"), null, top == null ? null : PDFNumber.of(top), null]);
-      const a = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [x0, y0, x1, y1], Border: [0, 0, 0], Dest: dest });
+      // mesmo formato do modelo: ação GoTo com destino XYZ numérico (funciona no Chrome, Android, Acrobat e Edge)
+      const dest = doc.context.obj([target.ref, PDFName.of("XYZ"), PDFNumber.of(0), PDFNumber.of(top == null ? PH : Math.min(PH, top)), PDFNumber.of(0)]);
+      const act = doc.context.obj({ S: "GoTo", D: dest });
+      const a = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [x0, y0, x1, y1], Border: [0, 0, 0], BS: { W: 0 }, A: act, P: page.ref });
       const ref = doc.context.register(a), K = PDFName.of("Annots");
       let arr = page.node.lookupMaybe(K, PDFArray); if (!arr) { arr = doc.context.obj([]); page.node.set(K, arr); } arr.push(ref);
     };
@@ -1961,7 +1963,8 @@ async function exportReport2() {
         const t = label(q.p.num), fs = r * (t.length > 2 ? 0.85 : 1.08), w = bold.widthOfTextAtSize(t, fs);
         page.drawCircle({ x: q.L.x, y: q.L.y, size: r, color: OR, borderColor: WHITE, borderWidth: Math.max(.6, r * .16) });
         page.drawText(t, { x: q.L.x - w / 2, y: q.L.y - fs * 0.36, size: fs, font: bold, color: WHITE });
-        const W = where[q.p.id]; if (W) link(page, q.L.x - r, q.L.y - r, q.L.x + r, q.L.y + r, W.page, W.top + 4);
+        balloonAt.set(page.ref.toString() + ":" + q.p.id, q.L.y);
+        const W = where[q.p.id]; if (W) link(page, q.L.x - r, q.L.y - r, q.L.x + r, q.L.y + r, W.page, W.top + 12);
       }
     }
     // ---- 3) desenhar mapas
@@ -1993,8 +1996,12 @@ async function exportReport2() {
         const bx = W.x + 13, by = W.top - 13, t = label(p.num), fs = t.length > 2 ? 7.5 : 9;
         page.drawCircle({ x: bx, y: by, size: 9, color: OR, borderColor: WHITE, borderWidth: 1.4 });
         page.drawText(t, { x: bx - bold.widthOfTextAtSize(t, fs) / 2, y: by - fs * 0.36, size: fs, font: bold, color: WHITE });
-        link(page, bx - 10, by - 10, bx + 10, by + 10, g.mapPage, PH);
+        const by0 = balloonAt.get(g.mapPage.ref.toString() + ":" + p.id), backTop = by0 == null ? PH : by0 + 200;
+        link(page, bx - 10, by - 10, bx + 10, by + 10, g.mapPage, backTop);
         const rr = rumo(p, cfgs[p.page]).replace("rumo ", ""), cy = W.top - boxH - 12;
+        { const t = T("< voltar à prancha"), fsz = 7.5, tw = bold.widthOfTextAtSize(t, fsz), x = W.x + CW - tw - 6, y = cy - 1;
+          page.drawRectangle({ x: x - 4, y: y - 3.5, width: tw + 8, height: fsz + 6, color: rgb(0.93, 0.95, 1), borderColor: LINK, borderWidth: .5 });
+          page.drawText(t, { x, y, size: fsz, font: bold, color: LINK }); link(page, x - 4, y - 3.5, x + tw + 4, y + fsz + 2.5, g.mapPage, backTop); }
         const l1 = `${isVideo(p) ? "Vídeo" : "Foto"} ${p.num}${p.angle != null ? ` · dir ${Math.round(p.angle)}°${rr ? ` (${rr})` : ""}` : ""}${hhmm(p.created) ? ` · ${hhmm(p.created)}` : ""}`;
         page.drawText(T(l1), { x: W.x, y: cy, size: 8, font: bold, color: INK });
         const l2 = [p.gps ? `GPS ${p.gps.lat.toFixed(5)}, ${p.gps.lon.toFixed(5)}` : "", isVideo(p) ? `arquivo ${photoFileName(p)} no .zip` : ""].filter(Boolean).join(" · ");
