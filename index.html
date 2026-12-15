@@ -176,8 +176,9 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 .swatch{width:36px;height:36px;border-radius:50%;border:2px solid #555;padding:0;cursor:pointer;flex:none}
 .swatch[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px}
 #aText{flex:1 1 180px;min-width:0;min-height:44px;border-radius:10px;border:1px solid #3b4247;background:#fff;color:#111;font:inherit;padding:0 12px}
-#aHint{font-size:13px;color:#b9c2c7;text-align:center}
-#aHint[hidden]{display:none}
+#annot .a-tools{position:relative}
+#aHint{position:absolute;left:12px;right:12px;bottom:calc(100% + 8px);margin:0 auto;width:fit-content;max-width:calc(100% - 24px);font-size:13px;color:#fff;text-align:center;background:rgba(0,0,0,.72);padding:6px 12px;border-radius:10px;pointer-events:none;transition:opacity .4s;z-index:2}
+#aHint.off{opacity:0}
 #annot .a-top .btn{min-height:36px}
 body.fsbar #annot .a-top{padding-top:0;padding-bottom:3px}
 /* formas na foto: só ícones, ímã na mesma linha */
@@ -395,7 +396,7 @@ body.fsbar #annot .a-top{padding-top:0;padding-bottom:3px}
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 33 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 34 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -2361,7 +2362,7 @@ function annSetTool(t) {
   A.tool = t; $("#aPen").setAttribute("aria-pressed", t === "pen"); $("#aTxt").setAttribute("aria-pressed", t === "text"); $("#aMov").setAttribute("aria-pressed", t === "move"); $("#aShp").setAttribute("aria-pressed", t === "shape"); if (t !== "move") A.selIt = null;
   snapSync(); $("#aShapes").hidden = t !== "shape"; $("#aShapes").querySelectorAll("[data-sh]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sh === A.shape));
   $("#aSize").textContent = A_SIZES[A.size].n.replace("Traço", t === "text" ? "Texto" : "Traço"); requestAnimationFrame(annLayout);
-  clearTimeout(A.hintT); $("#aHint").hidden = false; A.hintT = setTimeout(() => { $("#aHint").hidden = true; requestAnimationFrame(annLayout); }, 4000);
+  clearTimeout(A.hintT); $("#aHint").classList.remove("off"); A.hintT = setTimeout(() => $("#aHint").classList.add("off"), 4000);
   $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : t === "shape" ? "Arraste de uma ponta à outra para desenhar a forma." : t === "move" ? "Arraste um rabisco, forma ou caixinha para mudar de lugar. No item selecionado, arraste as bolinhas das pontas para esticar ou girar." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
   if (t !== "text") annCloseText(); else annDraw();
 }
