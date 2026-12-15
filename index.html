@@ -150,6 +150,20 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 #viewer img{max-width:100%;max-height:100%;object-fit:contain}
 #viewer .iconbtn{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));color:#fff;background:rgba(0,0,0,.5)}
 body.fsbar #toast{top:38px}
+#batPanel{position:fixed;right:max(8px,env(safe-area-inset-right,0px));top:calc(38px + env(safe-area-inset-top,0px));width:min(330px,calc(100% - 16px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:61;padding:12px 14px;box-sizing:border-box;font-size:14px}
+body.fsbar #batPanel{top:34px}
+#batPanel .bp-head{display:flex;justify-content:space-between;align-items:baseline;font-size:16px}
+#batPanel .bp-head span{font-size:12.5px;color:var(--muted)}
+#batPanel p{margin:8px 0 10px;line-height:1.4}
+#batPanel .bp-eco{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+#batPanel .bp-eco small{color:var(--muted);font-size:12px;line-height:1.35}
+#batPanel .bp-eco input{width:44px;height:26px;flex:none;appearance:none;-webkit-appearance:none;border-radius:13px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;margin:0}
+#batPanel .bp-eco input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+#batPanel .bp-eco input:checked{background:#00a843}
+#batPanel .bp-eco input:checked::after{left:21px}
+#batPanel details{margin-top:8px;font-size:13px}#batPanel summary{cursor:pointer;color:var(--accent);font-weight:600}
+#batPanel ul{margin:6px 0 0;padding-left:18px;line-height:1.45}
+.sysinfo.eco #sysBat::before{content:"🍃";margin-right:1px}
 #toast{position:fixed;left:50%;top:calc(44px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;max-width:calc(100% - 32px);box-shadow:0 4px 18px rgba(0,0,0,.3)}
 .menu{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(34px + env(safe-area-inset-top,0px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:30;display:flex;flex-direction:column;padding:6px;min-width:240px}
 .menu button{display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:transparent;text-align:left;padding:0 12px;border-radius:8px;cursor:pointer}
@@ -397,7 +411,7 @@ body.fsbar #annot .a-top{padding-top:0;padding-bottom:3px}
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 35 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 36 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -442,6 +456,17 @@ body.fsbar #annot .a-top{padding-top:0;padding-bottom:3px}
   </div>
 </div>
 <div id="toast" hidden></div>
+<div id="batPanel" hidden>
+  <div class="bp-head"><b id="bpPct">Bateria</b><span id="bpState"></span></div>
+  <p id="bpText"></p>
+  <label class="bp-eco"><span><b>Modo economia</b><br><small>Bússola e GPS atualizam menos vezes e a planta é desenhada com um pouco menos de definição. A precisão da posição continua a mesma ao tirar a foto.</small></span><input type="checkbox" id="bpEco"></label>
+  <details><summary>Dicas para a bateria durar mais</summary><ul>
+    <li>Brilho automático ou o mais baixo que der para ler.</li>
+    <li>GPS ao vivo só na área externa; dentro do prédio, posição por passos ou marcando com o dedo.</li>
+    <li>Apague a tela entre um ambiente e outro (o app volta onde parou).</li>
+    <li>Feche apps em segundo plano; com sinal fraco, use 4G em vez de 5G.</li>
+    <li>Ative “Reduzir fotos” nas opções.</li></ul></details>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -489,6 +514,23 @@ let toastT;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let micRec = null, micBtn = null;
 function micStop() { try { micRec && micRec.stop(); } catch {} }
 /* em tela cheia (APK) a barra do Android some: mostra hora e bateria na barra do app */
+function batPanelFill() {
+  const st = window.batStats && batStats();
+  $("#bpPct").textContent = st ? `Bateria ${st.l}%` : "Bateria";
+  $("#bpState").textContent = st && st.perH ? `gastando ${Math.round(st.perH)}% por hora` : "";
+  $("#bpText").textContent = window.batForecast ? batForecast().replace(/^Bateria \d+%[.,] ?/, "").replace(/^./, c => c.toUpperCase()) : "";
+  $("#bpEco").checked = ECO;
+}
+function setEco(on) {
+  ECO = on; try { localStorage.setItem("fnp-eco", on ? "1" : "0"); } catch {}
+  document.getElementById("sysInfo")?.classList.toggle("eco", on);
+  if (gpsWatch != null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; startGps(); }
+  if (S.doc) requestAnimationFrame(draw);
+  toast(on ? "Modo economia ligado" : "Modo economia desligado", 1600);
+}
+document.addEventListener("change", e => { if (e.target.id === "bpEco") setEco(e.target.checked); });
+document.addEventListener("DOMContentLoaded", () => document.getElementById("sysInfo")?.classList.toggle("eco", ECO));
+setTimeout(() => document.getElementById("sysInfo")?.classList.toggle("eco", ECO), 0);
 function insetTop() { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden"; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return /[?&]fs=1/.test(location.search) ? 30 : h; }
 (function sysInfo() {
   const mq = matchMedia("(display-mode: fullscreen)"); let bat = null;
@@ -514,10 +556,17 @@ function insetTop() { const d = document.createElement("div"); d.style.cssText =
     return `Bateria ${l}%. Ainda estou medindo o consumo${a ? ` (${fmtH(minutes)} medidos, caiu ${drop}%)` : ""}. Com uns 10 minutos de uso e 2% de queda já dá para prever.`;
   };
   if (navigator.getBattery) navigator.getBattery().then(b => { bat = b; b.onlevelchange = b.onchargingchange = () => { rec(); tick(); }; rec(); tick(); setInterval(rec, 60000); }).catch(() => {});
-  document.addEventListener("click", e => { if (e.target.closest("#sysInfo")) toast(batForecast(), 7000); });
+  window.batStats = () => { if (!bat) return null; const now = Date.now(), l = Math.round(bat.level * 100); let seg = [];
+    for (let i = log.length - 1; i >= 0; i--) { const x = log[i]; if (seg.length && seg[0].t - x.t > 20 * 60e3) break; if (now - x.t > 90 * 60e3) break; seg.unshift(x); }
+    const a = seg[0], min = a ? (now - a.t) / 60e3 : 0, drop = a ? a.l - l : 0, perH = a && min >= 8 && drop >= 2 ? drop / min * 60 : null; return { l, perH }; };
+  document.addEventListener("click", e => {
+    if (e.target.closest("#sysInfo")) { const pn = $("#batPanel"); if (!pn.hidden) { pn.hidden = true; return; } batPanelFill(); pn.hidden = false; return; }
+  });
+  document.addEventListener("pointerdown", e => { if (!e.target.closest("#batPanel,#sysInfo")) $("#batPanel").hidden = true; }, true);
   if (mq.addEventListener) mq.addEventListener("change", tick);
   document.addEventListener("DOMContentLoaded", tick); setTimeout(tick, 0); setInterval(tick, 15000); addEventListener("resize", tick);
 })();
+let ECO = false; try { ECO = localStorage.getItem("fnp-eco") === "1"; } catch {}
 function toast(msg, ms = 2600) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms);
@@ -847,7 +896,7 @@ function drawPath(ctx, pts, color, editing, lw = 3.5) {
 }
 function draw() {
   if ($("#docView").hidden) return;
-  const { w, h } = stageSize(); const dpr = window.devicePixelRatio || 1;
+  const { w, h } = stageSize(); const dpr = ECO ? Math.min(1.75, window.devicePixelRatio || 1) : (window.devicePixelRatio || 1);
   if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) { overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr); }
   const ctx = overlay.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (S.cfg?.marks?.length || K.cur) drawMarks(ctx, K.cur ? [...(S.cfg.marks || []), K.cur] : S.cfg.marks, toScreen, S.W * S.view.s);
@@ -895,12 +944,13 @@ function onOrient(e) {
   if (e.type === "deviceorientation" && C.absolute) return;
   if (e.type === "deviceorientationabsolute") C.absolute = true;
   else if (!e.absolute && typeof e.webkitCompassHeading !== "number") return;
+  if (ECO) { const n = performance.now(); if (n - (C.ecoT || 0) < 200) return; C.ecoT = n; }
   const h = headingFrom(e); if (h == null || isNaN(h)) return;
   C.heading = C.heading == null ? h : norm360(C.heading + ((((h - C.heading) % 360) + 540) % 360 - 180) * 0.35);
   C.t = Date.now();
   if (R.on) rotFollow();
   if (S.draft && !S.draft.manual && (S.mode === "place") && S.cfg?.north != null) { S.draft.angle = planAngle(C.heading); draw(); }
-  else if (S.live && S.cfg?.north != null && Date.now() - (S.lastLiveDraw || 0) > 100) { S.lastLiveDraw = Date.now(); draw(); }
+  else if (S.live && S.cfg?.north != null && Date.now() - (S.lastLiveDraw || 0) > (ECO ? 500 : 100)) { S.lastLiveDraw = Date.now(); draw(); }
   updateCompassChip();
 }
 function startCompass() {
@@ -940,7 +990,7 @@ function startGps() {
   if (gpsWatch != null || !navigator.geolocation) return;
   try {
     gpsWatch = navigator.geolocation.watchPosition(p => { S.gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() }; updateCalBanner(); onLiveFix(); },
-      () => { S.gps = null; updateCalBanner(); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+      () => { S.gps = null; updateCalBanner(); }, { enableHighAccuracy: true, maximumAge: ECO ? 8000 : 2000, timeout: 20000 });
   } catch { gpsWatch = null; }
 }
 function stopGps(force) { if (S.live && !force) return; if (gpsWatch != null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; } }
