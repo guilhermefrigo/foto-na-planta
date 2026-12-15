@@ -61,12 +61,16 @@ button:focus-visible,label:focus-visible,select:focus-visible,textarea:focus-vis
 /* ---------- Visualizador ---------- */
 #docView{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--stage)}
 .topbar{display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);padding-top:calc(1px + env(safe-area-inset-top,0px));padding-bottom:1px;padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
-.topbar .iconbtn{width:36px;height:36px}
+.topbar .iconbtn{width:34px;height:30px}
+.topbar .iconbtn svg{width:20px;height:20px}
+.topbar .title{font-size:13px!important}
+.topbar .pager select{min-height:27px!important;height:27px}
+.topbar .sysinfo{font-size:10px;line-height:1.05}
 .sysinfo{cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font:600 11px var(--sans);color:var(--muted);flex:none;padding-left:2px;font-variant-numeric:tabular-nums}
 .sysinfo[hidden]{display:none}
 .tb-l,.tb-r{display:contents}.tb-hole{display:none}
 /* tela cheia: a barra sobe para a faixa da câmera e deixa o meio livre para o furo da câmera */
-body.fsbar .topbar{display:grid;grid-template-columns:1fr 44px 1fr;padding-top:1px;padding-bottom:1px}
+body.fsbar .topbar{display:grid;grid-template-columns:1fr 44px 1fr;padding-top:0;padding-bottom:0}
 body.fsbar .tb-l,body.fsbar .tb-r{display:flex;align-items:center;gap:4px;min-width:0}
 body.fsbar .tb-r{justify-content:flex-end}
 body.fsbar .tb-hole{display:block}
@@ -146,7 +150,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 #viewer img{max-width:100%;max-height:100%;object-fit:contain}
 #viewer .iconbtn{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));color:#fff;background:rgba(0,0,0,.5)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;max-width:calc(100% - 32px);box-shadow:0 4px 18px rgba(0,0,0,.3)}
-.menu{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(42px + env(safe-area-inset-top,0px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:30;display:flex;flex-direction:column;padding:6px;min-width:240px}
+.menu{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(34px + env(safe-area-inset-top,0px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:30;display:flex;flex-direction:column;padding:6px;min-width:240px}
 .menu button{display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:transparent;text-align:left;padding:0 12px;border-radius:8px;cursor:pointer}
 .menu button:hover{background:var(--bg)}
 .menu .sep{height:1px;background:var(--line);margin:4px 6px}
@@ -378,7 +382,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 30 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 31 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
