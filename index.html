@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<style>html,body{margin:0}:root{padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <title>Foto na Planta</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0b5d73">
@@ -60,10 +60,11 @@ button:focus-visible,label:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* ---------- Visualizador ---------- */
 #docView{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--stage)}
-.topbar{display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+.topbar{display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);padding-top:calc(1px + env(safe-area-inset-top,0px));padding-bottom:1px;padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
+.topbar .iconbtn{width:36px;height:36px}
 .topbar .title{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pager{display:flex;align-items:center;gap:2px}
-.pager select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px var(--sans);padding:0 6px;max-width:150px}
+.pager select{min-height:32px;font-size:13px!important;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px var(--sans);padding:0 6px;max-width:150px}
 .iconbtn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:10px;cursor:pointer;flex:none}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn:disabled{opacity:.35}
@@ -131,7 +132,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 #viewer img{max-width:100%;max-height:100%;object-fit:contain}
 #viewer .iconbtn{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));color:#fff;background:rgba(0,0,0,.5)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;max-width:calc(100% - 32px);box-shadow:0 4px 18px rgba(0,0,0,.3)}
-.menu{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(56px + env(safe-area-inset-top,0px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:30;display:flex;flex-direction:column;padding:6px;min-width:240px}
+.menu{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(42px + env(safe-area-inset-top,0px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:30;display:flex;flex-direction:column;padding:6px;min-width:240px}
 .menu button{display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:transparent;text-align:left;padding:0 12px;border-radius:8px;cursor:pointer}
 .menu button:hover{background:var(--bg)}
 .menu .sep{height:1px;background:var(--line);margin:4px 6px}
@@ -361,7 +362,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 24 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 25 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
