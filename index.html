@@ -184,6 +184,8 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 @keyframes micPulse{50%{opacity:.6}}
 .shape-row{gap:5px;padding-top:6px;padding-bottom:6px;flex-wrap:nowrap}
 .shape-row .btn{min-height:40px;padding:0 8px;font-size:12.5px;gap:4px;flex:0 1 auto}
+.shape-row{overflow-x:auto;scrollbar-width:none;justify-content:flex-start!important}
+.shape-row .btn{flex:none}
 .shape-row .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #annot .shape-row{display:flex;justify-content:center;flex-wrap:wrap;background:transparent;border:0;padding:0}
 #barQuick{gap:0;padding-left:max(2px,env(safe-area-inset-left,0px));padding-right:max(2px,env(safe-area-inset-right,0px));flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding-top:6px;padding-bottom:4px;border-top:1px solid var(--line);scrollbar-width:none}
@@ -263,7 +265,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
     <button class="btn danger" id="kTextDel" hidden>Apagar</button>
     <button class="btn primary" id="kTextOk">OK</button>
   </div>
-  <div class="bottombar shape-row" id="qShapes" hidden><button class="btn" data-sh="arrow" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M20 4h-7M20 4v7"/></svg>Seta</button><button class="btn" data-sh="line" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/></svg>Linha</button><button class="btn" data-sh="rect" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Retângulo</button><button class="btn" data-sh="ellipse" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg>Círculo</button></div>
+  <div class="bottombar shape-row" id="qShapes" hidden><button class="btn" data-sh="arrow" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M20 4h-7M20 4v7"/></svg>Seta</button><button class="btn" data-sh="line" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/></svg>Linha</button><button class="btn" data-sh="rect" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Retângulo</button><button class="btn" data-sh="ellipse" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg>Círculo</button><button class="btn snap-btn" data-snap aria-pressed="true" aria-label="Ímã: gruda as pontas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 8h4M14 8h4"/></svg>Ímã</button></div>
   <div class="bottombar" id="barQuick" role="toolbar" aria-label="Marcar na planta">
     <button class="qb" data-q="nav" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-2a1.5 1.5 0 0 1 3 0V12M14 10.5a1.5 1.5 0 0 1 3 0V12M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L5 16.5a1.6 1.6 0 0 1 2.4-2.1L8 15"/></svg><span>Navegar</span></button>
     <button class="qb" data-q="h" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l-5 5v3h6l5-5"/><path d="M9 11l6-6 5 5-6 6z"/></svg><span>Marca-texto</span></button>
@@ -359,7 +361,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 22 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 23 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -390,7 +392,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
     </div>
     <div id="aHint">Desenhe com o dedo sobre a foto.</div>
     <div class="row st-row" id="aStatus" style="justify-content:center"></div>
-    <div class="row shape-row" id="aShapes" hidden><button class="btn" data-sh="arrow" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M20 4h-7M20 4v7"/></svg>Seta</button><button class="btn" data-sh="line" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/></svg>Linha</button><button class="btn" data-sh="rect" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Retângulo</button><button class="btn" data-sh="ellipse" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg>Círculo</button></div>
+    <div class="row shape-row" id="aShapes" hidden><button class="btn" data-sh="arrow" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M20 4h-7M20 4v7"/></svg>Seta</button><button class="btn" data-sh="line" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/></svg>Linha</button><button class="btn" data-sh="rect" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Retângulo</button><button class="btn" data-sh="ellipse" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg>Círculo</button><button class="btn snap-btn" data-snap aria-pressed="true" aria-label="Ímã: gruda as pontas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 8h4M14 8h4"/></svg>Ímã</button></div>
     <div class="row" id="aColors"></div>
     <div class="row">
       <button class="btn" id="aPen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Rabiscar</button>
@@ -783,6 +785,7 @@ function draw() {
   if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) { overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr); }
   const ctx = overlay.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (S.cfg?.marks?.length || K.cur) drawMarks(ctx, K.cur ? [...(S.cfg.marks || []), K.cur] : S.cfg.marks, toScreen, S.W * S.view.s);
+  if (K.cur?.t === "g" && K.snapAt) drawSnapRing(ctx, K.snapAt);
   if (S.cfg?.exec?.length || X.cur) drawExec(ctx, S.cfg.exec || [], toScreen, 1, X.cur, X.sel);
   const editingId = S.mode === "edit" ? S.draft?.id : null;
   for (const p of S.pagePhotos) {
@@ -1393,10 +1396,10 @@ $("#listBtn").onclick = () => {
 /* ===================== Marcar na planta (marca-texto, caneta, texto) ===================== */
 const K_COLORS = ["#2e9d3f", "#e53935", "#a53bd6", "#ffd600", "#1e88e5", "#111111"];
 const K_BASE = { h: 28, p: 4, t: 18 }, K_MIN = 0.35, K_MAX = 3; // tamanho na tela (px) no zoom atual; um fator só para todas as ferramentas
-const K = { tool: "h", quick: "nav", shape: "arrow", color: K_COLORS[0], k: 1, px: { ...K_BASE }, cur: null, pend: null };
+const K = { tool: "h", quick: "nav", shape: "arrow", color: K_COLORS[0], k: 1, px: { ...K_BASE }, cur: null, pend: null, snap: true, snapAt: null };
 function kScale(k) { K.k = Math.min(K_MAX, Math.max(K_MIN, k || 1)); K.px = { h: K_BASE.h * K.k, p: K_BASE.p * K.k, t: K_BASE.t * K.k }; }
-try { const sv = JSON.parse(localStorage.getItem("fnp-mark") || "null"); if (sv) { kScale(sv.k); if (K_COLORS.includes(sv.color)) K.color = sv.color; if (["nav", "h", "p", "t", "g"].includes(sv.quick)) K.quick = sv.quick; if (sv.shape) K.shape = sv.shape; } } catch {}
-const kSave = () => { try { localStorage.setItem("fnp-mark", JSON.stringify({ k: K.k, color: K.color, quick: K.quick, shape: K.shape })); } catch {} };
+try { const sv = JSON.parse(localStorage.getItem("fnp-mark") || "null"); if (sv) { kScale(sv.k); if (K_COLORS.includes(sv.color)) K.color = sv.color; if (["nav", "h", "p", "t", "g"].includes(sv.quick)) K.quick = sv.quick; if (sv.shape) K.shape = sv.shape; if (sv.snap === false) K.snap = false; } } catch {}
+const kSave = () => { try { localStorage.setItem("fnp-mark", JSON.stringify({ k: K.k, color: K.color, quick: K.quick, shape: K.shape, snap: K.snap })); } catch {} };
 const marks = () => (S.cfg.marks = S.cfg.marks || []);
 const saveMarks = () => put("pages", S.cfg);
 $("#kColors").innerHTML = K_COLORS.map(c => `<button class="swatch" data-c="${c}" style="background:${c}" aria-label="Cor ${c}" aria-pressed="${c === K.color}"></button>`).join("");
@@ -1434,6 +1437,32 @@ function shapePaths(k, A, B, w) {
 }
 function strokeShape(ctx, k, A, B, w) { for (const p of shapePaths(k, A, B, w)) { ctx.beginPath(); p.pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); if (p.closed) ctx.closePath(); ctx.stroke(); } }
 function shapeHitD(k, A, B, w, x, y) { let bd = Infinity; for (const p of shapePaths(k, A, B, w)) { const pts = p.closed ? [...p.pts, p.pts[0]] : p.pts; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2)) : 0; bd = Math.min(bd, Math.hypot(a.x + t * dx - x, a.y + t * dy - y)); } } return bd; }
+/* ímã: gruda a ponta na ponta/canto de outra forma, ou na própria linha; sem alvo, endireita em 0°, 45°, 90°... */
+function snapTargets(list, map, skip) {
+  const pts = [], segs = [];
+  for (const m of list) {
+    if (m === skip || !m.pts || m.t === "h") continue;
+    if (m.t === "g") { const A = map(m.pts[0][0], m.pts[0][1]), B = map(m.pts[1][0], m.pts[1][1]);
+      if (m.k === "rect") { const c = [A, { x: B.x, y: A.y }, B, { x: A.x, y: B.y }]; pts.push(...c); for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; pts.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); segs.push([a, b]); } }
+      else if (m.k === "ellipse") { const cx = (A.x + B.x) / 2, cy = (A.y + B.y) / 2; pts.push({ x: cx, y: cy }, { x: cx, y: A.y }, { x: cx, y: B.y }, { x: A.x, y: cy }, { x: B.x, y: cy }); }
+      else { pts.push(A, B); segs.push([A, B]); }
+    } else if (m.pts.length > 1) { pts.push(map(m.pts[0][0], m.pts[0][1]), map(m.pts[m.pts.length - 1][0], m.pts[m.pts.length - 1][1])); }
+  }
+  return { pts, segs };
+}
+function snapPoint(P, T, r, from) {
+  let best = null, bd = r;
+  for (const q of T.pts) { const d = Math.hypot(q.x - P.x, q.y - P.y); if (d < bd) { bd = d; best = q; } }
+  if (best) return { x: best.x, y: best.y, hit: 1 };
+  bd = r * 0.6;
+  for (const [a, b] of T.segs) { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy; if (!l2) continue; const t = Math.max(0, Math.min(1, ((P.x - a.x) * dx + (P.y - a.y) * dy) / l2)), q = { x: a.x + t * dx, y: a.y + t * dy }, d = Math.hypot(q.x - P.x, q.y - P.y); if (d < bd) { bd = d; best = q; } }
+  if (best) return { x: best.x, y: best.y, hit: 2 };
+  if (from) { const dx = P.x - from.x, dy = P.y - from.y, L = Math.hypot(dx, dy); if (L > r) { const a = Math.atan2(dy, dx), st = Math.PI / 4, ra = Math.round(a / st) * st; if (Math.abs(a - ra) < 0.07) return { x: from.x + Math.cos(ra) * L, y: from.y + Math.sin(ra) * L, hit: 3 }; } }
+  return null;
+}
+function drawSnapRing(ctx, q, sc = 1) { if (!q) return; ctx.save(); ctx.lineWidth = 2 * sc; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 9 * sc, 0, 7); ctx.stroke(); ctx.strokeStyle = q.hit === 3 ? "#1565c0" : "#00c853"; ctx.lineWidth = 1.6 * sc; ctx.setLineDash(q.hit === 3 ? [3 * sc, 3 * sc] : []); ctx.beginPath(); ctx.arc(q.x, q.y, 9 * sc, 0, 7); ctx.stroke(); ctx.restore(); }
+function snapSync() { document.querySelectorAll("[data-snap]").forEach(b => b.setAttribute("aria-pressed", K.snap)); }
+document.addEventListener("click", e => { if (!e.target.closest("[data-snap]")) return; K.snap = !K.snap; kSave(); snapSync(); toast(K.snap ? "Ímã ligado: as pontas grudam umas nas outras" : "Ímã desligado", 1800); });
 function drawMarks(ctx, list, map, pw) {
   // map(u,v) -> {x,y} no destino; pw = largura da página no destino (px)
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -1494,7 +1523,7 @@ $("#kColors").onclick = e => {
 const Q_HINT = { g: "Forma: arraste de uma ponta à outra. Escolha seta, linha, retângulo ou círculo logo acima.", nav: "Navegar: um dedo move a planta e toque nas fotos para abrir.", h: "Marca-texto: passe o dedo para marcar. Dois dedos movem e dão zoom.", p: "Caneta: escreva ou desenhe com o dedo. Dois dedos movem a planta.", t: "Texto: toque onde quer escrever. Arraste um texto para mover, toque nele para editar." };
 function qHint(q) { let seen = {}; try { seen = JSON.parse(localStorage.getItem("fnp-qhint") || "{}"); } catch {} if (seen[q]) return; seen[q] = 1; try { localStorage.setItem("fnp-qhint", JSON.stringify(seen)); } catch {} toast(Q_HINT[q], 3200); }
 function qShapesSync() {
-  const r = $("#qShapes"); if (!r) return; r.hidden = !((S.mode === "view" && K.quick === "g") || (S.mode === "mark" && K.tool === "g"));
+  snapSync(); const r = $("#qShapes"); if (!r) return; r.hidden = !((S.mode === "view" && K.quick === "g") || (S.mode === "mark" && K.tool === "g"));
   r.querySelectorAll("[data-sh]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sh === K.shape));
   const qb = document.querySelector('#barQuick [data-q="g"] svg'), src = document.querySelector(`#qShapes [data-sh="${K.shape}"] svg`); if (qb && src) qb.innerHTML = src.innerHTML;
 }
@@ -1543,7 +1572,9 @@ $("#kDone").onclick = () => { if (K.pend) kCommitText(); if (K.tool !== "e") { K
 $("#markBtn").onclick = () => { if (K.pend) kCommitText(); closeSheet(); S.sel = null; setMode("mark"); kSetTool(K.quick !== "nav" ? K.quick : K.tool); };
 function markDown(p) {
   const q = toPage(p.x, p.y), g = { type: "mark", start: p, last: p, t: Date.now(), moved: false };
-  if (K.tool === "g") K.cur = { t: "g", k: K.shape, c: K.color, w: K.px.p / (S.W * S.view.s), pts: [[q.u, q.v], [q.u, q.v]] };
+  if (K.tool === "g") { let u = q.u, v = q.v; K.snapAt = null;
+    if (K.snap) { const sp = snapPoint(p, snapTargets(marks(), toScreen), 22); if (sp) { const z = toPage(sp.x, sp.y); u = z.u; v = z.v; K.snapAt = sp; } }
+    K.cur = { t: "g", k: K.shape, c: K.color, w: K.px.p / (S.W * S.view.s), pts: [[u, v], [u, v]] }; }
   else if (K.tool === "h" || K.tool === "p") K.cur = { t: K.tool, c: K.color, w: K.px[K.tool] / (S.W * S.view.s), pts: [[q.u, q.v]] };
   else if (K.tool === "t") { const hit = markHit(p.x, p.y); g.hit = hit && hit.t === "t" ? hit : null; if (g.hit) { g.ou = g.hit.u - q.u; g.ov = g.hit.v - q.v; } }
   else if (K.tool === "e") markErase(p);
@@ -1552,7 +1583,9 @@ function markDown(p) {
 function markErase(p) { const hit = markHit(p.x, p.y); if (hit) { S.cfg.marks = marks().filter(m => m !== hit); saveMarks(); draw(); } }
 function markMove(p, g) {
   const q = toPage(p.x, p.y);
-  if (K.cur?.t === "g") { K.cur.pts[1] = [q.u, q.v]; draw(); }
+  if (K.cur?.t === "g") { let z = q; K.snapAt = null;
+    if (K.snap) { const sp = snapPoint(p, snapTargets(marks(), toScreen), 22, ["line", "arrow"].includes(K.cur.k) ? toScreen(K.cur.pts[0][0], K.cur.pts[0][1]) : null); if (sp) { z = toPage(sp.x, sp.y); K.snapAt = sp; } }
+    K.cur.pts[1] = [z.u, z.v]; draw(); }
   else if (K.cur) { const l = K.cur.pts[K.cur.pts.length - 1], a = toScreen(l[0], l[1]); if (Math.hypot(a.x - p.x, a.y - p.y) >= 2.5) { K.cur.pts.push([q.u, q.v]); draw(); } }
   else if (K.tool === "t" && g.hit && g.moved) { g.hit.u = q.u + g.ou; g.hit.v = q.v + g.ov; draw(); }
   else if (K.tool === "e") markErase(p);
@@ -1564,6 +1597,7 @@ function markUp(g) {
     if (best) { const gg = grpOf(best); best = gg[gg.length - 1]; }
     if (best) { K.cur = null; if (K.pend) kCloseText(); S.sel = best.id; draw(); openPhotoSheet(best); return; }
   }
+  K.snapAt = null;
   if (K.cur) { const c = K.cur; K.cur = null; if (c.t !== "g" || g.moved) { marks().push(c); saveMarks(); } draw(); return; }
   if (K.tool === "t") {
     if (g.moved) { if (g.hit) saveMarks(); return; }
@@ -2225,9 +2259,16 @@ function annTextBox(ctx, W, H, it) {
   let x = it.x * W - w / 2, y = it.y * H - h / 2; x = Math.max(0, Math.min(W - w, x)); y = Math.max(0, Math.min(H - h, y));
   return { ...b, x, y, fs };
 }
+function annSnap(q, skip, from) {
+  A.snapAt = null; if (!K.snap) return [q[0], q[1]];
+  const W = aCanvas.width, H = aCanvas.height, sc = W / Math.max(1, aCanvas.getBoundingClientRect().width), map = (x, y) => ({ x: x * W, y: y * H });
+  const sp = snapPoint({ x: q[0] * W, y: q[1] * H }, snapTargets(A.items, map, skip), 22 * sc, from ? map(from[0], from[1]) : null);
+  if (!sp) return [q[0], q[1]]; A.snapAt = sp; return [sp.x / W, sp.y / H];
+}
 function annDraw() {
   if (!A.bmp) return; const ctx = aCanvas.getContext("2d");
   annRender(ctx, aCanvas.width, aCanvas.height, A.bmp, A.cur ? [...A.items, A.cur] : A.items);
+  if (A.snapAt && (A.cur?.t === "g" || A.mv?.orig)) drawSnapRing(ctx, A.snapAt, aCanvas.width / Math.max(1, aCanvas.getBoundingClientRect().width));
   $("#aUndo").disabled = !A.items.length;
   if (A.selIt && !A.items.includes(A.selIt)) A.selIt = null;
   $("#aDel").hidden = !(A.tool === "move" && A.selIt);
@@ -2254,7 +2295,7 @@ function annLayout() {
 window.addEventListener("resize", () => { if (!$("#annot").hidden) annLayout(); });
 function annSetTool(t) {
   A.tool = t; $("#aPen").setAttribute("aria-pressed", t === "pen"); $("#aTxt").setAttribute("aria-pressed", t === "text"); $("#aMov").setAttribute("aria-pressed", t === "move"); $("#aShp").setAttribute("aria-pressed", t === "shape"); if (t !== "move") A.selIt = null;
-  $("#aShapes").hidden = t !== "shape"; $("#aShapes").querySelectorAll("[data-sh]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sh === A.shape));
+  snapSync(); $("#aShapes").hidden = t !== "shape"; $("#aShapes").querySelectorAll("[data-sh]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sh === A.shape));
   $("#aSize").textContent = A_SIZES[A.size].n.replace("Traço", t === "text" ? "Texto" : "Traço"); requestAnimationFrame(annLayout);
   $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : t === "shape" ? "Arraste de uma ponta à outra para desenhar a forma." : t === "move" ? "Arraste um rabisco, forma ou caixinha para mudar de lugar. No item selecionado, arraste as bolinhas das pontas para esticar ou girar." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
   if (t !== "text") annCloseText(); else annDraw();
@@ -2326,7 +2367,7 @@ aCanvas.addEventListener("pointerdown", e => {
   }
   if (A.tool === "move") { const hit = annHitAny(q); A.selIt = hit; A.mv = hit ? { it: hit, last: q } : null; annDraw(); }
   else if (A.tool === "pen") { A.cur = { t: "s", c: A.color, w: A_SIZES[A.size].w, pts: [q] }; annDraw(); }
-  else if (A.tool === "shape") { A.cur = { t: "g", k: A.shape, c: A.color, w: A_SIZES[A.size].w, pts: [q, q] }; annDraw(); }
+  else if (A.tool === "shape") { const z = annSnap(q, null, null); A.cur = { t: "g", k: A.shape, c: A.color, w: A_SIZES[A.size].w, pts: [z, z] }; annDraw(); }
   else { const hit = annHitText(q); A.drag = { hit, start: q, moved: false, ox: hit ? hit.x - q[0] : 0, oy: hit ? hit.y - q[1] : 0 }; }
 });
 aCanvas.addEventListener("pointermove", e => {
@@ -2334,18 +2375,20 @@ aCanvas.addEventListener("pointermove", e => {
   if (A.mv?.orig) {
     const W = aCanvas.width, H = aCanvas.height, o = A.mv.orig, n = o.length - 1, a = o[A.mv.end ? 0 : n], b = o[A.mv.end];
     const ax = a[0] * W, ay = a[1] * H, vx = b[0] * W - ax, vy = b[1] * H - ay, wx = q[0] * W - ax, wy = q[1] * H - ay, l2 = vx * vx + vy * vy;
+    if (A.mv.it.t === "g") { const z = annSnap(q, A.mv.it, a); A.mv.it.pts = o.map((w, i) => i === A.mv.end ? z : w); annDraw(); return; }
     if (l2 < 1) A.mv.it.pts = o.map((z, i) => i === A.mv.end ? [q[0], q[1]] : z);
     else { const re = (wx * vx + wy * vy) / l2, im = (wy * vx - wx * vy) / l2; A.mv.it.pts = o.map(z => { const px = z[0] * W - ax, py = z[1] * H - ay; return [(ax + px * re - py * im) / W, (ay + px * im + py * re) / H]; }); }
     annDraw();
   }
   else if (A.mv) { const dx = q[0] - A.mv.last[0], dy = q[1] - A.mv.last[1], it = A.mv.it; A.mv.last = q; if (it.t === "t") { it.x += dx; it.y += dy; } else it.pts = it.pts.map(z => [z[0] + dx, z[1] + dy]); annDraw(); }
-  else if (A.cur?.t === "g") { A.cur.pts[1] = q; annDraw(); }
+  else if (A.cur?.t === "g") { A.cur.pts[1] = annSnap(q, A.cur, ["line", "arrow"].includes(A.cur.k) ? A.cur.pts[0] : null); annDraw(); }
   else if (A.cur) { const l = A.cur.pts[A.cur.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.003) { A.cur.pts.push(q); annDraw(); } }
   else if (A.drag) { if (Math.hypot(q[0] - A.drag.start[0], q[1] - A.drag.start[1]) > 0.015) A.drag.moved = true; if (A.drag.hit && A.drag.moved) { A.drag.hit.x = q[0] + A.drag.ox; A.drag.hit.y = q[1] + A.drag.oy; annDraw(); } }
 });
 function annUp(e) {
   if (e.pointerId !== A.ptr) return; A.ptr = null;
-  if (A.mv) { A.mv = null; return; }
+  if (A.mv) { A.mv = null; if (A.snapAt) { A.snapAt = null; annDraw(); } return; }
+  A.snapAt = null;
   if (A.cur) { const c = A.cur; A.cur = null; if (c.t !== "g" || Math.hypot(c.pts[1][0] - c.pts[0][0], c.pts[1][1] - c.pts[0][1]) > 0.01) A.items.push(c); annDraw(); }
   else if (A.drag) { const d = A.drag; A.drag = null; if (!d.moved) annOpenText(d.hit ? { item: d.hit } : { x: d.start[0], y: d.start[1] }); }
 }
