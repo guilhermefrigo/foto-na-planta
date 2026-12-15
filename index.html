@@ -261,7 +261,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
     <div class="compass-chip" id="compassChip" hidden><span class="dot"></span><span id="compassTxt">Bússola</span></div>
   </div>
   <div class="bottombar" id="kTextRow" hidden>
-    <textarea id="kText" rows="1" maxlength="300" placeholder="Escreva o texto" autocomplete="off" aria-label="Texto na planta"></textarea><button class="btn mic" type="button" data-mic="kText" aria-label="Ditar por voz" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn tsz" type="button" data-tsz="k-" aria-label="Diminuir texto">A−</button><button class="btn tsz" type="button" data-tsz="k+" aria-label="Aumentar texto">A+</button>
+    <textarea id="kText" rows="1" maxlength="300" placeholder="Escreva o texto" autocomplete="off" aria-label="Texto na planta"></textarea><button class="btn tsz" type="button" data-tsz="k-" aria-label="Diminuir texto">A−</button><button class="btn tsz" type="button" data-tsz="k+" aria-label="Aumentar texto">A+</button>
     <button class="btn danger" id="kTextDel" hidden>Apagar</button>
     <button class="btn primary" id="kTextOk">OK</button>
   </div>
@@ -361,7 +361,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 23 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 24 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -386,7 +386,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <div id="aStage"><canvas id="aCanvas"></canvas></div>
   <div class="a-tools">
     <div class="row" id="aTextRow" hidden>
-      <textarea id="aText" rows="1" maxlength="300" placeholder="Escreva o texto" autocomplete="off" aria-label="Texto da caixinha"></textarea><button class="btn mic" type="button" data-mic="aText" aria-label="Ditar por voz" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn tsz" type="button" data-tsz="a-" aria-label="Diminuir texto">A−</button><button class="btn tsz" type="button" data-tsz="a+" aria-label="Aumentar texto">A+</button>
+      <textarea id="aText" rows="1" maxlength="300" placeholder="Escreva o texto" autocomplete="off" aria-label="Texto da caixinha"></textarea><button class="btn tsz" type="button" data-tsz="a-" aria-label="Diminuir texto">A−</button><button class="btn tsz" type="button" data-tsz="a+" aria-label="Aumentar texto">A+</button>
       <button class="btn" id="aTextDel" hidden>Apagar</button>
       <button class="btn primary" id="aTextOk">OK</button>
     </div>
