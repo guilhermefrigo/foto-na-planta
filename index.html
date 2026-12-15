@@ -184,6 +184,12 @@ body.fsbar #annot .a-top{padding-top:0;padding-bottom:3px}
 #annot #aShapes{flex-wrap:nowrap;gap:6px;justify-content:safe center!important}
 #annot #aShapes .btn{font-size:0;gap:0;min-width:48px;justify-content:center;padding:0 10px}
 #annot #aShapes .btn svg{width:22px;height:22px}
+/* ímã: interruptor, diferente das formas */
+.shape-row .snap-btn{position:relative;margin-left:10px!important;border-radius:999px!important;border-style:dashed!important;background:transparent!important;color:inherit!important;opacity:.85}
+.shape-row .snap-btn::before{content:"";position:absolute;left:-9px;top:15%;bottom:15%;width:1px;background:currentColor;opacity:.35}
+.shape-row .snap-btn[aria-pressed="true"]{border-style:solid!important;background:#00c853!important;border-color:#00c853!important;color:#06240f!important;opacity:1}
+#annot #aShapes .snap-btn{font-size:12px;gap:4px;padding:0 12px}
+#annot #aShapes .snap-btn svg{width:18px;height:18px}
 /* ---------- marcar na planta ---------- */
 #barMark,#barExec{flex-direction:column;align-items:stretch;gap:8px}
 #barExec .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -389,7 +395,7 @@ body.fsbar #annot .a-top{padding-top:0;padding-bottom:3px}
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 32 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 33 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
