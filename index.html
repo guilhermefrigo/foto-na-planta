@@ -74,8 +74,8 @@ body.fsbar .tb-r{gap:0}
 body.fsbar .pager{gap:0}
 body.fsbar #prevPage,body.fsbar #nextPage{width:28px}
 body.fsbar #menuBtn{width:28px}
-body.fsbar .pager select{max-width:80px;padding:0 2px}
-@media (max-width:380px){body.fsbar .topbar{grid-template-columns:1fr 30px 1.45fr}body.fsbar .pager select{max-width:76px;font-size:12.5px!important}body.fsbar #prevPage,body.fsbar #nextPage{width:24px}body.fsbar .sysinfo{font-size:10px}}
+body.fsbar .pager select{max-width:70px;padding:0 2px}
+@media (max-width:380px){body.fsbar .topbar{grid-template-columns:1fr 30px 1.45fr}body.fsbar .pager select{max-width:64px;font-size:12.5px!important}body.fsbar #prevPage,body.fsbar #nextPage{width:24px}body.fsbar .sysinfo{font-size:10px}}
 .topbar .title{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pager{display:flex;align-items:center;gap:2px}
 .pager select{min-height:32px;font-size:13px!important;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px var(--sans);padding:0 6px;max-width:150px}
@@ -378,7 +378,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 29 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 30 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -639,7 +639,7 @@ function buildPageSel() {
   for (let i = 1; i <= S.doc.numPages; i++) {
     const n = S.photos.filter(p => p.page === i).length;
     const o = document.createElement("option"); o.value = i;
-    o.textContent = `Pág. ${i}/${S.doc.numPages}${n ? ` · ${n} foto${n > 1 ? "s" : ""}` : ""}`;
+    o.textContent = `P.${i}/${S.doc.numPages}${n ? ` · ${n} foto${n > 1 ? "s" : ""}` : ""}`;
     sel.appendChild(o);
   }
   sel.value = S.pageNum;
