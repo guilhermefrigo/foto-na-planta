@@ -62,6 +62,8 @@ button:focus-visible,label:focus-visible,select:focus-visible,textarea:focus-vis
 #docView{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--stage)}
 .topbar{display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);padding-top:calc(1px + env(safe-area-inset-top,0px));padding-bottom:1px;padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
 .topbar .iconbtn{width:36px;height:36px}
+.sysinfo{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font:600 11px var(--sans);color:var(--muted);flex:none;padding-left:2px;font-variant-numeric:tabular-nums}
+.sysinfo[hidden]{display:none}
 .topbar .title{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pager{display:flex;align-items:center;gap:2px}
 .pager select{min-height:32px;font-size:13px!important;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px var(--sans);padding:0 6px;max-width:150px}
@@ -252,6 +254,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
       <select id="pageSel" aria-label="Página"></select>
       <button class="iconbtn" id="nextPage" aria-label="Próxima página"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 7l5 5-5 5"/></svg></button>
     </div>
+    <span class="sysinfo" id="sysInfo" hidden><span id="sysClock"></span><span id="sysBat"></span></span>
     <button class="iconbtn" id="menuBtn" aria-label="Mais opções"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
   <div id="stage">
@@ -362,7 +365,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 25 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 26 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -453,6 +456,16 @@ const photosOf = pdfId => tx("photos", "readonly", s => s.index("pdf").getAll(pd
 let toastT;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let micRec = null, micBtn = null;
 function micStop() { try { micRec && micRec.stop(); } catch {} }
+/* em tela cheia (APK) a barra do Android some: mostra hora e bateria na barra do app */
+(function sysInfo() {
+  const mq = matchMedia("(display-mode: fullscreen)"); let bat = null;
+  const tick = () => { const on = mq.matches || /[?&]fs=1/.test(location.search) || (matchMedia("(pointer: coarse)").matches && innerHeight >= screen.height - 4); const el = document.getElementById("sysInfo"); if (!el) return; el.hidden = !on; if (!on) return;
+    const d = new Date(); document.getElementById("sysClock").textContent = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("sysBat").textContent = bat ? `${bat.charging ? "⚡" : ""}${Math.round(bat.level * 100)}%` : ""; };
+  if (navigator.getBattery) navigator.getBattery().then(b => { bat = b; b.onlevelchange = b.onchargingchange = tick; tick(); }).catch(() => {});
+  if (mq.addEventListener) mq.addEventListener("change", tick);
+  document.addEventListener("DOMContentLoaded", tick); setTimeout(tick, 0); setInterval(tick, 15000); addEventListener("resize", tick);
+})();
 function toast(msg, ms = 2600) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms);
