@@ -138,7 +138,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 .st-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 .st-chip i{width:14px;height:14px;border-radius:50%;flex:none}
 .st-chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:600}
-#annot #aStatus{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none}
+#annot #aStatus{padding:0 max(8px,env(safe-area-inset-left,0px)) 6px;gap:6px;flex:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none}
 #annot .st-chip{flex:none;background:#2a2f33;border-color:#3b4247;color:#fff;min-height:34px;font-size:12.5px}
 #annot .st-chip[aria-pressed="true"]{border-color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
 .grp-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
@@ -163,7 +163,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 .lib-actions{display:flex;gap:8px;flex-wrap:wrap}
 /* ---------- anotar foto ---------- */
 #annot{position:fixed;inset:0;background:#111;z-index:50;display:flex;flex-direction:column;color:#fff}
-#annot .a-top{display:flex;align-items:center;gap:8px;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+#annot .a-top{display:flex;align-items:center;gap:8px;padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:4px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
 #annot .a-top .t{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #annot .btn{background:#2a2f33;border-color:#3b4247;color:#fff}
 #annot .btn.primary{background:#e2561b;border-color:#e2561b}
@@ -177,6 +177,13 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
 .swatch[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px}
 #aText{flex:1 1 180px;min-width:0;min-height:44px;border-radius:10px;border:1px solid #3b4247;background:#fff;color:#111;font:inherit;padding:0 12px}
 #aHint{font-size:13px;color:#b9c2c7;text-align:center}
+#aHint[hidden]{display:none}
+#annot .a-top .btn{min-height:36px}
+body.fsbar #annot .a-top{padding-top:0;padding-bottom:3px}
+/* formas na foto: só ícones, ímã na mesma linha */
+#annot #aShapes{flex-wrap:nowrap;gap:6px;justify-content:safe center!important}
+#annot #aShapes .btn{font-size:0;gap:0;min-width:48px;justify-content:center;padding:0 10px}
+#annot #aShapes .btn svg{width:22px;height:22px}
 /* ---------- marcar na planta ---------- */
 #barMark,#barExec{flex-direction:column;align-items:stretch;gap:8px}
 #barExec .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -382,7 +389,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 31 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 32 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -404,6 +411,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
     <div class="t" id="aTitle">Anotar foto</div>
     <button class="btn primary" id="aDone">Concluir</button>
   </div>
+  <div class="row st-row" id="aStatus"></div>
   <div id="aStage"><canvas id="aCanvas"></canvas></div>
   <div class="a-tools">
     <div class="row" id="aTextRow" hidden>
@@ -412,7 +420,6 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
       <button class="btn primary" id="aTextOk">OK</button>
     </div>
     <div id="aHint">Desenhe com o dedo sobre a foto.</div>
-    <div class="row st-row" id="aStatus" style="justify-content:center"></div>
     <div class="row shape-row" id="aShapes" hidden><button class="btn" data-sh="arrow" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M20 4h-7M20 4v7"/></svg>Seta</button><button class="btn" data-sh="line" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/></svg>Linha</button><button class="btn" data-sh="rect" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Retângulo</button><button class="btn" data-sh="ellipse" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg>Círculo</button><button class="btn snap-btn" data-snap aria-pressed="true" aria-label="Ímã: gruda as pontas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 8h4M14 8h4"/></svg>Ímã</button></div>
     <div class="row" id="aColors"></div>
     <div class="row">
@@ -2348,6 +2355,7 @@ function annSetTool(t) {
   A.tool = t; $("#aPen").setAttribute("aria-pressed", t === "pen"); $("#aTxt").setAttribute("aria-pressed", t === "text"); $("#aMov").setAttribute("aria-pressed", t === "move"); $("#aShp").setAttribute("aria-pressed", t === "shape"); if (t !== "move") A.selIt = null;
   snapSync(); $("#aShapes").hidden = t !== "shape"; $("#aShapes").querySelectorAll("[data-sh]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sh === A.shape));
   $("#aSize").textContent = A_SIZES[A.size].n.replace("Traço", t === "text" ? "Texto" : "Traço"); requestAnimationFrame(annLayout);
+  clearTimeout(A.hintT); $("#aHint").hidden = false; A.hintT = setTimeout(() => { $("#aHint").hidden = true; requestAnimationFrame(annLayout); }, 4000);
   $("#aHint").textContent = t === "pen" ? "Desenhe com o dedo sobre a foto." : t === "shape" ? "Arraste de uma ponta à outra para desenhar a forma." : t === "move" ? "Arraste um rabisco, forma ou caixinha para mudar de lugar. No item selecionado, arraste as bolinhas das pontas para esticar ou girar." : "Toque na foto onde quer a caixinha de texto. Arraste uma caixinha para mover, toque nela para editar.";
   if (t !== "text") annCloseText(); else annDraw();
 }
