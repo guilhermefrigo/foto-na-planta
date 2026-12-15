@@ -62,7 +62,7 @@ button:focus-visible,label:focus-visible,select:focus-visible,textarea:focus-vis
 #docView{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--stage)}
 .topbar{display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);padding-top:calc(1px + env(safe-area-inset-top,0px));padding-bottom:1px;padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
 .topbar .iconbtn{width:36px;height:36px}
-.sysinfo{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font:600 11px var(--sans);color:var(--muted);flex:none;padding-left:2px;font-variant-numeric:tabular-nums}
+.sysinfo{cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font:600 11px var(--sans);color:var(--muted);flex:none;padding-left:2px;font-variant-numeric:tabular-nums}
 .sysinfo[hidden]{display:none}
 .tb-l,.tb-r{display:contents}.tb-hole{display:none}
 /* tela cheia: a barra sobe para a faixa da câmera e deixa o meio livre para o furo da câmera */
@@ -378,7 +378,7 @@ textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--li
   <button id="mShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Exportar planta calibrada (sem fotos)</button>
   <button id="mZip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l2-3h12l2 3v13H4z"/><path d="M4 7h16M12 4v10"/></svg>Exportar tudo (.zip)</button>
   <div class="sep"></div>
-  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 28 · 15/12</div>
+  <div class="note" style="padding:4px 14px;font-size:12px;opacity:.7">Versão 29 · 15/12</div>
   <label class="toggle"><input type="checkbox" id="optCopy"> Salvar cópia de cada foto no celular</label>
   <label class="toggle"><input type="checkbox" id="optReduce"> Reduzir fotos ao salvar (economiza espaço)</label>
 </div>
@@ -476,7 +476,26 @@ function insetTop() { const d = document.createElement("div"); d.style.cssText =
   const tick = () => { const on = mq.matches || /[?&]fs=1/.test(location.search) || (matchMedia("(pointer: coarse)").matches && innerHeight >= screen.height - 4); const el = document.getElementById("sysInfo"); if (!el) return; el.hidden = !on; document.body.classList.toggle("fsbar", on && insetTop() > 8); if (!on) return;
     const d = new Date(); document.getElementById("sysClock").textContent = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     document.getElementById("sysBat").textContent = bat ? `${bat.charging ? "⚡" : ""}${Math.round(bat.level * 100)}%` : ""; };
-  if (navigator.getBattery) navigator.getBattery().then(b => { bat = b; b.onlevelchange = b.onchargingchange = tick; tick(); }).catch(() => {});
+  // registro da bateria enquanto o app está aberto, para prever a duração no ritmo da vistoria
+  const BK = "fnp-bat"; let log = []; try { log = JSON.parse(localStorage.getItem(BK) || "[]"); } catch {}
+  const rec = () => { if (!bat) return; const now = Date.now();
+    if (bat.charging) { log = []; } else { const l = Math.round(bat.level * 100); const last = log[log.length - 1]; if (!last || last.l !== l || now - last.t > 300000) log.push({ t: now, l }); log = log.filter(x => now - x.t < 6 * 3600e3).slice(-200); }
+    try { localStorage.setItem(BK, JSON.stringify(log)); } catch {} };
+  const fmtH = m => { m = Math.round(m); const h = Math.floor(m / 60), mm = m % 60; return h ? `${h} h${mm ? ` ${String(mm).padStart(2, "0")} min` : ""}` : `${mm} min`; };
+  window.batForecast = () => {
+    if (!bat) return "Este celular não informa a bateria para o app.";
+    const l = Math.round(bat.level * 100);
+    if (bat.charging) return `Bateria ${l}%, carregando.` + (isFinite(bat.chargingTime) && bat.chargingTime > 0 ? ` Carga completa em cerca de ${fmtH(bat.chargingTime / 60)}.` : "");
+    const now = Date.now(); let seg = []; // trecho contínuo mais recente (sem pausas longas), até 90 min
+    for (let i = log.length - 1; i >= 0; i--) { const x = log[i]; if (seg.length && seg[0].t - x.t > 20 * 60e3) break; if (now - x.t > 90 * 60e3) break; seg.unshift(x); }
+    const a = seg[0], b = seg[seg.length - 1], minutes = a ? (now - a.t) / 60e3 : 0, drop = a ? a.l - l : 0;
+    if (a && minutes >= 8 && drop >= 2) { const perH = drop / minutes * 60, left = l / perH * 60, end = new Date(now + left * 60e3);
+      return `Bateria ${l}%. No ritmo dos últimos ${fmtH(minutes)} (${Math.round(perH)}% por hora), dura cerca de ${fmtH(left)}, até umas ${end.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.${l <= 20 ? " Bom pensar em carregar." : ""}`; }
+    if (isFinite(bat.dischargingTime) && bat.dischargingTime > 0) return `Bateria ${l}%. O celular estima cerca de ${fmtH(bat.dischargingTime / 60)} restantes.`;
+    return `Bateria ${l}%. Ainda estou medindo o consumo${a ? ` (${fmtH(minutes)} medidos, caiu ${drop}%)` : ""}. Com uns 10 minutos de uso e 2% de queda já dá para prever.`;
+  };
+  if (navigator.getBattery) navigator.getBattery().then(b => { bat = b; b.onlevelchange = b.onchargingchange = () => { rec(); tick(); }; rec(); tick(); setInterval(rec, 60000); }).catch(() => {});
+  document.addEventListener("click", e => { if (e.target.closest("#sysInfo")) toast(batForecast(), 7000); });
   if (mq.addEventListener) mq.addEventListener("change", tick);
   document.addEventListener("DOMContentLoaded", tick); setTimeout(tick, 0); setInterval(tick, 15000); addEventListener("resize", tick);
 })();
