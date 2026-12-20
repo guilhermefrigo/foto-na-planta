@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Desenho de projetos</title>
+<meta name="claude:search" content="Editor de desenho técnico 2D no navegador, parecido com um CAD simples. Desenha linhas, polilinhas, paredes, retângulos, círculos, arcos, cotas e textos em camadas, com encaixe e modo orto. Abre DXF, PDF e imagens de fundo e exporta PDF em escala, DXF, SVG e PNG.">
+<meta name="theme-color" content="#16191e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#16191e;--pan:#1f242b;--pan2:#272d35;--line:#363d47;--ink:#e8ebef;--mut:#9aa3ae;--acc:#ff5a2a;--sel:#3da5ff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--pan2);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer;min-height:34px}
+button:hover{border-color:#56606d}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{background:#111418;border:1px solid var(--line);border-radius:6px;padding:5px 7px;min-height:32px}
+input[type=color]{padding:1px;width:34px;height:30px}
+input[type=checkbox]{min-height:auto;width:16px;height:16px;accent-color:var(--acc)}
+#app{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:auto 1fr auto;height:100%}
+#top{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--pan);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#top .sp{flex:1}#top button{flex:none}
+#pname{width:220px;font-weight:600;background:transparent;border-color:transparent}
+#pname:hover,#pname:focus{border-color:var(--line)}
+.logo{width:26px;height:26px;flex:none}
+#tools{display:flex;flex-direction:column;gap:3px;padding:6px;background:var(--pan);border-right:1px solid var(--line);overflow-y:auto}
+#tools button{width:44px;height:40px;padding:0;display:grid;place-items:center;position:relative}
+#tools button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tools button i{position:absolute;right:3px;bottom:1px;font:600 9px/1 system-ui;font-style:normal;opacity:.6}
+#tools hr{border:0;border-top:1px solid var(--line);width:100%;margin:3px 0}
+#wrap{position:relative;overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;display:block}
+#side{width:270px;background:var(--pan);border-left:1px solid var(--line);overflow-y:auto;padding:8px 10px 20px}
+#side h3{font-size:12px;color:var(--mut);font-weight:600;margin:12px 0 6px;display:flex;align-items:center;justify-content:space-between}
+#side h3 button{min-height:26px;padding:2px 8px;font-size:12px}
+.lay{display:grid;grid-template-columns:18px 26px 1fr 26px 26px 26px;gap:4px;align-items:center;padding:3px 4px;border-radius:6px}
+.lay.cur{background:#2c333c}
+.lay input[type=text]{min-height:26px;padding:2px 5px;background:transparent;border-color:transparent}
+.lay input[type=text]:focus{border-color:var(--line)}
+.lay input[type=color]{width:24px;height:22px;border:0;background:none}
+.lay button{min-height:24px;padding:0;width:26px;height:24px;font-size:12px;background:transparent;border-color:transparent}
+.lay button.off{opacity:.35}
+.row{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:5px 0}
+.row label{color:var(--mut);font-size:13px}
+.row input,.row select{width:100%}
+.info{font-size:13px;color:var(--mut);margin:6px 0}
+.info b{color:var(--ink);font-weight:600}
+#bot{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--pan);border-top:1px solid var(--line);flex-wrap:wrap}
+#hint{font-size:13px;color:var(--ink);flex:1 1 260px}
+#hint b{color:var(--acc)}
+#cmd{width:150px;font-family:ui-monospace,Consolas,monospace}
+#coord{font:12px ui-monospace,Consolas,monospace;color:var(--mut);min-width:150px}
+#bot button{min-height:28px;padding:2px 8px;font-size:12px}
+#navbox{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#navbox button{width:38px;height:38px;padding:0;background:rgba(31,36,43,.92)}
+#north{width:52px;height:52px;border-radius:50%;background:rgba(31,36,43,.92);border:1px solid var(--line);display:grid;place-items:center;cursor:pointer}
+#north.live{border-color:var(--acc)}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#000c;color:#fff;padding:7px 14px;border-radius:9px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .3s;max-width:80%;text-align:center}
+#toast.show{opacity:1}
+.menu{position:fixed;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;flex-direction:column;z-index:20;box-shadow:0 10px 30px #0008;min-width:210px}
+.menu button{background:transparent;border:0;text-align:left;border-radius:6px}
+.menu button:hover{background:var(--pan2)}
+dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(460px,94vw);max-height:90vh}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 10px;font-size:18px}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+dialog .acts .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.plist{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.pitem{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--pan2)}
+.pitem small{color:var(--mut);display:block}
+.pitem.cur{outline:1px solid var(--acc)}
+@media (max-width:820px){#hint{font-size:12px;flex-basis:100%}#side{position:absolute;right:0;top:0;bottom:0;z-index:5;box-shadow:-10px 0 30px #0008}#side.hide{display:none}#pname{width:130px}}
+@media (min-width:821px){#sideBtn{display:none}#side.hide{display:block}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#ff5a2a"/><path d="M14 48V16h22M14 48h36M36 16v14h14v18" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><circle cx="36" cy="30" r="4" fill="#fff"/></svg>
+    <input id="pname" aria-label="Nome do projeto" value="Projeto">
+    <button id="bProj" title="Meus projetos">Projetos</button>
+    <button id="bOpen" title="Abrir arquivo .json do app ou .dxf">Abrir</button>
+    <button id="bBg" title="Colocar PDF ou imagem de fundo">Fundo</button>
+    <button id="bExp" title="Exportar">Exportar</button>
+    <span class="sp"></span>
+    <button id="bUndo" title="Desfazer (Ctrl+Z)">↶</button>
+    <button id="bRedo" title="Refazer (Ctrl+Y)">↷</button>
+    <button id="sideBtn" title="Camadas e propriedades">Painel</button>
+  </div>
+  <div id="tools"></div>
+  <div id="wrap">
+    <canvas id="cv"></canvas>
+    <div id="navbox">
+      <div id="north" title="Norte. Toque para girar a tela pela bússola do celular"><svg width="40" height="40" viewBox="-20 -20 40 40"><g id="nArrow"><path d="M0-16 6 4 0 0-6 4Z" fill="#ff5a2a"/><path d="M0 16 6 4 0 0-6 4Z" fill="#9aa3ae"/><text y="-8" x="0" font-size="0" fill="#fff"></text></g><text id="nTxt" x="0" y="17" text-anchor="middle" font-size="7" fill="#9aa3ae"></text></svg></div>
+      <button id="bRotL" title="Girar a tela 15° (anti-horário)">⟲</button>
+      <button id="bRotR" title="Girar a tela 15° (horário)">⟳</button>
+      <button id="bRot0" title="Tela reta (sem giro)">0°</button>
+      <button id="bZin" title="Aproximar">+</button>
+      <button id="bZout" title="Afastar">−</button>
+      <button id="bFit" title="Enquadrar tudo (Z)">⛶</button>
+    </div>
+    <div id="toast"></div>
+  </div>
+  <div id="side">
+    <h3>Camadas <button id="bAddLay">+ camada</button></h3>
+    <div id="lays"></div>
+    <h3>Propriedades</h3>
+    <div id="props"><div class="info">Nada selecionado.</div></div>
+    <h3>Desenho</h3>
+    <div class="row"><label for="sTxt">Texto (m)</label><input id="sTxt" type="number" step="0.05" min="0.01"></div>
+    <div class="row"><label for="sDim">Cotas em</label><select id="sDim"><option value="m">metros (2,35)</option><option value="cm">centímetros (235)</option><option value="mm">milímetros (2350)</option></select></div>
+    <div class="row"><label for="sGrid">Grade (m)</label><input id="sGrid" type="number" step="0.05" min="0.01"></div>
+    <div class="row"><label for="sWall">Parede (m)</label><input id="sWall" type="number" step="0.01" min="0.01"></div>
+    <div class="row"><label for="sPd">Pé-direito (m)</label><input id="sPd" type="number" step="0.05" min="1"></div>
+    <div class="row"><label for="sLbl">Etiquetas P1/J1</label><input id="sLbl" type="checkbox"></div>
+    <div class="row"><label for="sNorth">Norte (°)</label><input id="sNorth" type="number" step="1" title="Para onde fica o norte no desenho, em graus a partir do topo, sentido horário"></div>
+    <div class="row"><label for="sBg">Tela</label><select id="sBg"><option value="dark">escura</option><option value="light">clara</option></select></div>
+    <div class="info">Atalhos: Esc cancela, Enter ou botão direito termina, F3 encaixe, F8 orto, F9 grade, Del apaga, Ctrl+C / Ctrl+V, Ctrl+Z / Ctrl+Y. Durante um comando, digite a medida (ex.: <b>3.5</b>, <b>3.5&lt;90</b>, <b>@2,1</b>) e Enter.</div>
+  </div>
+  <div id="bot">
+    <span id="hint"></span>
+    <span id="topt" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"></span>
+    <input id="cmd" autocomplete="off" spellcheck="false" placeholder="medida…" aria-label="Medida ou comando">
+    <button id="tSnap" class="on" title="Encaixe em pontas, meios, centros e cruzamentos (F3)">Encaixe</button>
+    <button id="tOrtho" title="Só horizontal e vertical (F8)">Orto</button>
+    <button id="tGrid" title="Prender na grade (F9)">Grade</button>
+    <span id="coord"></span>
+  </div>
+</div>
+<datalist id="wallMats"><option value="reboco pintado branco"><option value="tijolo aparente"><option value="concreto aparente"><option value="revestimento cerâmico"><option value="madeira"><option value="pedra"><option value="drywall"></datalist>
+<datalist id="floorMats"><option value="porcelanato"><option value="cerâmica"><option value="piso vinílico"><option value="madeira"><option value="cimento queimado"><option value="grama"><option value="pedra"></datalist>
+<input type="file" id="fOpen" accept=".json,.dxf,application/json" hidden>
+<input type="file" id="fBg" accept="application/pdf,image/*" hidden>
+<dialog id="dlg"></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $("#cv"); let ctx = cv.getContext("2d");
+const D2R = Math.PI / 180;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------------- estado ---------------- */
+const newProj = () => ({ id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: "Projeto", updated: Date.now(), nid: 1,
+  layers: [{ id: "L0", name: "Geral", color: "#e8ebef", vis: true, lock: false, lt: "cont", lw: 0.25 },
+           { id: "L1", name: "Paredes", color: "#ffd166", vis: true, lock: false, lt: "cont", lw: 0.5 },
+           { id: "L2", name: "Cotas", color: "#4fd1c5", vis: true, lock: false, lt: "cont", lw: 0.18 },
+           { id: "L3", name: "Textos", color: "#a0c4ff", vis: true, lock: false, lt: "cont", lw: 0.18 },
+           { id: "L4", name: "Esquadrias", color: "#ff9f68", vis: true, lock: false, lt: "cont", lw: 0.25 },
+           { id: "L5", name: "Telhado", color: "#c792ea", vis: true, lock: false, lt: "cont", lw: 0.18 }],
+  cur: "L0", ents: [], imgs: {}, set: { txtH: 0.2, dim: "m", grid: 1, wall: 0.15, north: 0, bg: "dark", pd: 2.8, lbl: true }, view: { x: 0, y: 0, z: 40, r: 0 } });
+let P = newProj();
+let V = P.view;
+const S = { tool: "select", pts: [], cur: null, snap: null, sel: new Set(), osnap: true, ortho: false, gsnap: false,
+  drag: null, hover: null, clip: [], lastOff: 0.15, compass: false, heading: null };
+const hist = [], redo = [];
+const imgCache = {};
+
+/* ---------------- utilidades geométricas ---------------- */
+const pt = (x, y) => ({ x, y });
+const sub = (a, b) => pt(a.x - b.x, a.y - b.y), add = (a, b) => pt(a.x + b.x, a.y + b.y), mul = (a, k) => pt(a.x * k, a.y * k);
+const len = a => Math.hypot(a.x, a.y), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const nrm = a => { const l = len(a) || 1; return pt(a.x / l, a.y / l); };
+const perp = a => pt(-a.y, a.x);
+const rotP = (p, c, a) => { const s = Math.sin(a), co = Math.cos(a), dx = p.x - c.x, dy = p.y - c.y; return pt(c.x + dx * co - dy * s, c.y + dx * s + dy * co); };
+function segDist(p, a, b) { const ab = sub(b, a), t = Math.max(0, Math.min(1, ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / ((ab.x * ab.x + ab.y * ab.y) || 1e-12))); return dist(p, add(a, mul(ab, t))); }
+function segX(a, b, c, d) { const r = sub(b, a), s = sub(d, c), den = r.x * s.y - r.y * s.x; if (Math.abs(den) < 1e-12) return null;
+  const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+  return t >= -1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 ? add(a, mul(r, t)) : null; }
+function circ3(a, b, c) { const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)); if (Math.abs(d) < 1e-12) return null;
+  const a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
+  return pt((a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d, (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d); }
+const angN = a => { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; };
+function arcFrom3(p1, p2, p3) { const c = circ3(p1, p2, p3); if (!c) return null; const r = dist(c, p1);
+  let a0 = Math.atan2(p1.y - c.y, p1.x - c.x), a1 = Math.atan2(p3.y - c.y, p3.x - c.x), am = Math.atan2(p2.y - c.y, p2.x - c.x);
+  if (angN(am - a0) > angN(a1 - a0)) [a0, a1] = [a1, a0];
+  return { c, r, a0, a1 }; }
+function offsetPts(pts, d, closed) {
+  const n = pts.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], pv = pts[(i - 1 + n) % n], nx = pts[(i + 1) % n];
+    const hasIn = closed || i > 0, hasOut = closed || i < n - 1;
+    const n1 = hasIn ? perp(nrm(sub(p, pv))) : null, n2 = hasOut ? perp(nrm(sub(nx, p))) : null;
+    if (!n1 || !n2) { out.push(add(p, mul(n1 || n2, d))); continue; }
+    const m = nrm(add(n1, n2)); let k = m.x * n1.x + m.y * n1.y; if (Math.abs(k) < 0.25) k = 0.25 * Math.sign(k || 1);
+    out.push(add(p, mul(m, d / k)));
+  }
+  return out;
+}
+function arcPts(c, r, a0, a1, full) { const sw = full ? 2 * Math.PI : angN(a1 - a0) || 2 * Math.PI, n = Math.max(8, Math.ceil(sw / (Math.PI / 32))), o = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + sw * i / n; o.push(pt(c.x + r * Math.cos(a), c.y + r * Math.sin(a))); } return o; }
+const polyArea = ps => { let s = 0; for (let i = 0; i < ps.length; i++) { const a = ps[i], b = ps[(i + 1) % ps.length]; s += a.x * b.y - b.x * a.y; } return Math.abs(s / 2); };
+const polyLen = (ps, closed) => { let s = 0; for (let i = 1; i < ps.length; i++) s += dist(ps[i - 1], ps[i]); if (closed && ps.length > 2) s += dist(ps[ps.length - 1], ps[0]); return s; };
+
+/* ---------------- entidades ---------------- */
+const layerOf = e => P.layers.find(l => l.id === e.layer) || P.layers[0];
+const colorOf = e => e.color || layerOf(e).color;
+const lwOf = e => e.lw || layerOf(e).lw || 0.25;
+function fmtLen(v) { const u = P.set.dim; return u === "cm" ? String(Math.round(v * 100)) : u === "mm" ? String(Math.round(v * 1000)) : v.toFixed(2).replace(".", ","); }
+const fmtM = v => v.toFixed(2).replace(".", ",") + " m";
+function textW(s, h) { ctx.save(); ctx.font = "100px Arial"; const w = Math.max(...String(s).split("\n").map(l => ctx.measureText(l).width)) / 100 * h; ctx.restore(); return w; }
+function dimGeo(e) {
+  const u = nrm(sub(e.b, e.a)), n = perp(u), o = e.o, sg = Math.sign(o) || 1, h = P.set.txtH, gap = h * 0.3, ext = h * 0.4, tk = h * 0.35;
+  const a2 = add(e.a, mul(n, o)), b2 = add(e.b, mul(n, o));
+  const lines = [[add(e.a, mul(n, gap * sg)), add(a2, mul(n, ext * sg))], [add(e.b, mul(n, gap * sg)), add(b2, mul(n, ext * sg))],
+    [sub(a2, mul(u, ext)), add(b2, mul(u, ext))]];
+  const t = nrm(add(u, n)); lines.push([sub(a2, mul(t, tk)), add(a2, mul(t, tk))], [sub(b2, mul(t, tk)), add(b2, mul(t, tk))]);
+  let ang = Math.atan2(u.y, u.x); let up = n; if (ang > Math.PI / 2 + 1e-6 || ang <= -Math.PI / 2 + 1e-6) { ang += Math.PI; up = mul(n, -1); }
+  const txt = e.txt || fmtLen(dist(e.a, e.b)), th = h * 0.85, w = textW(txt, th), mid = mul(add(a2, b2), 0.5);
+  const dir = pt(Math.cos(ang), Math.sin(ang));
+  const tp = add(sub(mid, mul(dir, w / 2)), mul(up, h * 0.25));
+  return { lines, txt, tp, ang, th };
+}
+function textBox(e) { const lines = String(e.s).split("\n"), w = textW(e.s, e.h), H = e.h * (1 + (lines.length - 1) * 1.25);
+  const r = e.rot || 0, o = e.p, top = e.h * 1.0, q = [pt(0, -H + top - e.h * 0.25), pt(w, -H + top - e.h * 0.25), pt(w, top), pt(0, top)];
+  return q.map(p => rotP(add(o, p), o, r)); }
+function imgBox(e) { const o = e.p, r = e.rot || 0; return [pt(0, 0), pt(e.w, 0), pt(e.w, e.h), pt(0, e.h)].map(p => rotP(add(o, p), o, r)); }
+/* portas e janelas: x ao longo da parede, y atravessando a parede */
+const DOORS = { abrir: "De abrir (1 folha)", abrir2: "De abrir (2 folhas)", correr: "De correr", correr2: "De correr (2 folhas)", pivo: "Pivotante", camarao: "Camarão / sanfonada", vao: "Vão livre" };
+const WINDOWS = { correr: "De correr (2 folhas)", correr4: "De correr (4 folhas)", maxim: "Maxim-ar", basc: "Basculante", abrir2: "De abrir (2 folhas)", fixa: "Fixa", veneziana: "Veneziana de correr" };
+const ROOFS = { "1agua": "Uma água", "2aguas": "Duas águas", "4aguas": "Quatro águas", plana: "Laje / plana", borboleta: "Borboleta (duas águas para dentro)" };
+const MATS = { door: ["madeira", "alumínio", "vidro", "aço", "PVC"], window: ["alumínio", "vidro temperado", "PVC", "madeira", "aço"], roof: ["telha cerâmica", "telha de concreto", "fibrocimento", "telha metálica", "telha sanduíche", "laje impermeabilizada", "telhado verde", "shingle"] };
+function openGeo(e) {
+  const W = e.w / 2, d = e.d / 2, s = e.s || 1, m = e.m || 1, L = [], a = e.ang || 0;
+  const T = (x, y) => add(e.p, rotP(pt(x, y), pt(0, 0), a));
+  const ln = (...ps) => L.push(ps.map(q => T(q[0], q[1])));
+  const arc = (cx, cy, r, a0, a1) => { const o = []; for (let i = 0; i <= 18; i++) { const t = a0 + (a1 - a0) * i / 18; o.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } ln(...o); };
+  const leaf = (hx, r, toward) => { const hy = s * d; ln([hx, hy], [hx, hy + s * r]); arc(hx, hy, r, s * Math.PI / 2, toward > 0 ? 0 : s > 0 ? Math.PI : -Math.PI); };
+  const mask = [T(-W, -d), T(W, -d), T(W, d), T(-W, d)];
+  ln([-W, -d], [-W, d]); ln([W, -d], [W, d]);
+  if (e.kind === "door") {
+    switch (e.type) {
+      case "abrir": leaf(-m * W, e.w, m); break;
+      case "abrir2": leaf(-W, W, 1); leaf(W, W, -1); break;
+      case "correr": ln([-W, -d * 0.25], [W * 0.1, -d * 0.25]); ln([-W * 0.1, d * 0.25], [W, d * 0.25]); break;
+      case "correr2": ln([-W, -d * 0.25], [-W * 0.45, -d * 0.25]); ln([-W * 0.5, d * 0.25], [0, d * 0.25]); ln([0, d * 0.25], [W * 0.5, d * 0.25]); ln([W * 0.45, -d * 0.25], [W, -d * 0.25]); break;
+      case "pivo": { const px = -m * W + m * e.w * 0.2, th = 1.05, dr = pt(m * Math.cos(th), s * Math.sin(th));
+        L.push([T(px - dr.x * e.w * 0.2, -dr.y * e.w * 0.2), T(px + dr.x * e.w * 0.8, dr.y * e.w * 0.8)]);
+        arc(px, 0, e.w * 0.8, m > 0 ? 0 : (s > 0 ? Math.PI : -Math.PI), Math.atan2(dr.y, dr.x)); break; }
+      case "camarao": { const n = 4, st = e.w / n; const o = []; for (let i = 0; i <= n; i++) o.push([-W + i * st, s * (d + (i % 2 ? st * 0.45 : 0))]); ln(...o); break; }
+      case "vao": break;
+    }
+  } else {
+    ln([-W, -d], [W, -d]); ln([-W, d], [W, d]);
+    switch (e.type) {
+      case "correr": ln([-W, -d * 0.2], [W * 0.1, -d * 0.2]); ln([-W * 0.1, d * 0.2], [W, d * 0.2]); break;
+      case "veneziana": ln([-W, -d * 0.2], [W * 0.1, -d * 0.2]); ln([-W * 0.1, d * 0.2], [W, d * 0.2]); ln([-W, -d * 0.55], [W * 0.1, -d * 0.55]); break;
+      case "correr4": ln([-W, -d * 0.2], [-W * 0.45, -d * 0.2]); ln([-W * 0.5, d * 0.2], [0, d * 0.2]); ln([0, d * 0.2], [W * 0.5, d * 0.2]); ln([W * 0.45, -d * 0.2], [W, -d * 0.2]); break;
+      case "maxim": ln([-W, 0], [W, 0]); ln([-W * 0.7, s * d], [0, s * (d + W * 0.35)], [W * 0.7, s * d]); break;
+      case "basc": ln([-W, 0], [W, 0]); ln([-W * 0.5, s * d], [-W * 0.25, s * (d + W * 0.2)], [0, s * d], [W * 0.25, s * (d + W * 0.2)], [W * 0.5, s * d]); break;
+      case "abrir2": ln([-W, 0], [W, 0]); leaf(-W, W, 1); leaf(W, W, -1); break;
+      case "fixa": ln([-W, 0], [W, 0]); break;
+    }
+  }
+  return { mask, lines: L, T };
+}
+function codesMap() { // P1, P2… J1, J2… por tipo e medida
+  const m = {}, cnt = { door: 0, window: 0 }, keys = {};
+  for (const e of P.ents) if (e.t === "open") { const k = [e.kind, e.type, e.w.toFixed(2), (e.h || 0).toFixed(2), (e.sill || 0).toFixed(2), e.mat || ""].join("|");
+    if (!keys[k]) keys[k] = (e.kind === "door" ? "P" : "J") + (++cnt[e.kind]); m[e.id] = e.code || keys[k]; }
+  return m;
+}
+let CODES = {};
+const cm = v => Math.round(v * 100);
+function openLabel(e) { const c = CODES[e.id] || (e.kind === "door" ? "P" : "J"); return e.kind === "door" ? `${c} ${cm(e.w)}x${cm(e.h || 2.1)}` : `${c} ${cm(e.w)}x${cm(e.h || 1.2)}/${cm(e.sill || 0)}`; }
+function roofFrame(e) { const ra = e.ra || 0, u = pt(Math.cos(ra), Math.sin(ra)), v = perp(u);
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity; for (const p of e.pts) { const x = p.x * u.x + p.y * u.y, y = p.x * v.x + p.y * v.y; a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); }
+  const W = (x, y) => add(mul(u, x), mul(v, y)); return { u, v, a0, a1, b0, b1, W }; }
+function roofGeo(e) {
+  const f = roofFrame(e), { a0, a1, b0, b1, W, u, v } = f, bm = (b0 + b1) / 2, am = (a0 + a1) / 2, hw = (b1 - b0) / 2, lines = [], arrows = [], labels = [];
+  const ar = (p, q) => arrows.push([p, q]); const th = P.set.txtH * 0.8, sl = `i=${e.slope ?? 30}%`;
+  switch (e.type) {
+    case "1agua": { ar(W(am, b1 - hw * 0.25), W(am, b0 + hw * 0.25)); labels.push({ s: sl, p: W(am + th * 0.6, bm), ang: Math.atan2(-v.y, -v.x) }); break; }
+    case "2aguas": case "borboleta": { lines.push([W(a0, bm), W(a1, bm)]); const inw = e.type === "borboleta";
+      for (const sg of [1, -1]) { const near = W(am, bm + sg * hw * 0.15), far = W(am, bm + sg * hw * 0.8); inw ? ar(far, near) : ar(near, far); labels.push({ s: sl, p: W(am + th * 0.6, bm + sg * hw * 0.45), ang: Math.atan2(u.y, u.x) }); } break; }
+    case "4aguas": { const r0 = Math.min(a0 + hw, am), r1 = Math.max(a1 - hw, am); lines.push([W(r0, bm), W(r1, bm)], [W(a0, b0), W(r0, bm)], [W(a0, b1), W(r0, bm)], [W(a1, b0), W(r1, bm)], [W(a1, b1), W(r1, bm)]);
+      for (const sg of [1, -1]) { ar(W(am, bm + sg * hw * 0.15), W(am, bm + sg * hw * 0.8)); labels.push({ s: sl, p: W(am + th * 0.6, bm + sg * hw * 0.45), ang: Math.atan2(u.y, u.x) }); }
+      if (a1 - a0 > 2 * hw * 0.6) { ar(W(r0 - hw * 0.1, bm), W(a0 + hw * 0.2, bm)); ar(W(r1 + hw * 0.1, bm), W(a1 - hw * 0.2, bm)); } break; }
+    case "plana": labels.push({ s: `laje i=${e.slope ?? 1}%`, p: W(am - th * 2, bm), ang: Math.atan2(u.y, u.x) }); break;
+  }
+  const heads = []; for (const [p, q] of arrows) { const dd = nrm(sub(q, p)), n = perp(dd), k = th * 0.8; heads.push([p, q], [add(sub(q, mul(dd, k)), mul(n, k * 0.45)), q, sub(sub(q, mul(dd, k)), mul(n, k * 0.45))]); }
+  labels.forEach(l => { l.h = th; let a = l.ang; if (a > Math.PI / 2 + 1e-6 || a <= -Math.PI / 2 + 1e-6) a += Math.PI; l.ang = a; });
+  return { outline: [...e.pts, e.pts[0]], lines: [...lines, ...heads], labels };
+}
+function extraTexts(e) { // textos que fazem parte do símbolo (etiquetas)
+  if (e.t === "roof") return roofGeo(e).labels;
+  if (e.t === "open" && P.set.lbl !== false) { const sd = e.s || 1, h = P.set.txtH * 0.65, g = openGeo(e), txt = openLabel(e), w = textW(txt, h);
+    let a = e.ang || 0; if (a > Math.PI / 2 + 1e-6 || a <= -Math.PI / 2 + 1e-6) a += Math.PI;
+    const c = g.T(0, -sd * (e.d / 2 + h * 0.4 + h / 2)), dir = pt(Math.cos(a), Math.sin(a)), up = perp(dir);
+    return [{ s: txt, p: sub(sub(c, mul(dir, w / 2)), mul(up, h * 0.35)), h, ang: a }]; }
+  return [];
+}
+// geometria em polilinhas (para desenhar, selecionar e exportar)
+function geom(e) {
+  if (e._g) return e._g;
+  let g;
+  switch (e.t) {
+    case "line": g = [[e.a, e.b]]; break;
+    case "pl": g = [e.closed ? [...e.pts, e.pts[0]] : e.pts]; break;
+    case "wall": { const L = offsetPts(e.pts, e.w / 2, e.closed), R = offsetPts(e.pts, -e.w / 2, e.closed);
+      g = e.closed ? [[...L, L[0]], [...R, R[0]]] : [[...L, ...R.reverse(), L[0]]]; break; }
+    case "circ": g = [arcPts(e.c, e.r, 0, 0, true)]; break;
+    case "arc": g = [arcPts(e.c, e.r, e.a0, e.a1)]; break;
+    case "dim": g = dimGeo(e).lines; break;
+    case "text": { const b = textBox(e); g = [[...b, b[0]]]; break; }
+    case "img": { const b = imgBox(e); g = [[...b, b[0]]]; break; }
+    case "open": { const o = openGeo(e); g = [[...o.mask, o.mask[0]], ...o.lines]; break; }
+    case "roof": { const r = roofGeo(e); g = [r.outline, ...r.lines]; break; }
+  }
+  return e._g = g;
+}
+function bbox(e) { if (e._bb) return e._bb; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const pl of geom(e)) for (const p of pl) { if (p.x < x0) x0 = p.x; if (p.y < y0) y0 = p.y; if (p.x > x1) x1 = p.x; if (p.y > y1) y1 = p.y; }
+  if (e.t === "dim") { const d = dimGeo(e), w = textW(d.txt, d.th); for (const p of [d.tp, add(d.tp, pt(Math.cos(d.ang) * w, Math.sin(d.ang) * w))]) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } }
+  return e._bb = { x0, y0, x1, y1 }; }
+const dirty = e => { delete e._g; delete e._bb; };
+const dirtyAll = () => P.ents.forEach(dirty);
+// pontos de definição (mover / girar / escalar)
+function defPts(e) { switch (e.t) { case "line": case "dim": return [e.a, e.b]; case "pl": case "wall": case "roof": return e.pts; case "open": return [e.p]; case "circ": case "arc": return [e.c]; case "text": case "img": return [e.p]; } return []; }
+function xMove(e, d) { for (const p of defPts(e)) { p.x += d.x; p.y += d.y; } dirty(e); }
+function xRot(e, c, a) { for (const p of defPts(e)) { const q = rotP(p, c, a); p.x = q.x; p.y = q.y; }
+  if (e.t === "arc") { e.a0 += a; e.a1 += a; } if (e.t === "text" || e.t === "img") e.rot = (e.rot || 0) + a; if (e.t === "open") e.ang = (e.ang || 0) + a; if (e.t === "roof") e.ra = (e.ra || 0) + a; dirty(e); }
+function xScale(e, c, k) { for (const p of defPts(e)) { p.x = c.x + (p.x - c.x) * k; p.y = c.y + (p.y - c.y) * k; }
+  if (e.r) e.r *= k; if (e.t === "text") e.h *= k; if (e.t === "wall") e.w *= k; if (e.t === "img") { e.w *= k; e.h *= k; } if (e.t === "dim") e.o *= k; if (e.t === "open") { e.w *= k; e.d *= k; if (e.h) e.h *= k; if (e.sill) e.sill *= k; } if (e.t === "roof" && e.eave) e.eave *= k; dirty(e); }
+function xMirror(e, a, b) { const u = nrm(sub(b, a)); const ref = p => { const d = sub(p, a), t = d.x * u.x + d.y * u.y; const f = add(a, mul(u, t)); return sub(mul(f, 2), p); };
+  for (const p of defPts(e)) { const q = ref(p); p.x = q.x; p.y = q.y; }
+  const la = Math.atan2(u.y, u.x);
+  if (e.t === "arc") { const n0 = 2 * la - e.a1, n1 = 2 * la - e.a0; e.a0 = n0; e.a1 = n1; }
+  if (e.t === "dim") e.o = -e.o;
+  if (e.t === "open") { e.ang = 2 * la - (e.ang || 0); e.s = -(e.s || 1); e.m = -(e.m || 1); e.ang += Math.PI; e.s = -e.s; }
+  if (e.t === "roof") e.ra = 2 * la - (e.ra || 0);
+  if (e.t === "text") { /* mantém o texto legível: espelha só a posição */ }
+  dirty(e); }
+const clone = o => JSON.parse(JSON.stringify(o, (k, v) => k[0] === "_" ? undefined : v));
+const newId = () => "e" + (P.nid++);
+function snapPts(e) {
+  const o = [];
+  const seg = (a, b) => { o.push({ p: a, k: "end" }, { p: b, k: "end" }, { p: mul(add(a, b), 0.5), k: "mid" }); };
+  switch (e.t) {
+    case "line": seg(e.a, e.b); break;
+    case "pl": for (let i = 1; i < e.pts.length; i++) seg(e.pts[i - 1], e.pts[i]); if (e.closed) seg(e.pts[e.pts.length - 1], e.pts[0]); if (e.pts.length === 1) o.push({ p: e.pts[0], k: "end" }); break;
+    case "wall": for (let i = 1; i < e.pts.length; i++) seg(e.pts[i - 1], e.pts[i]); if (e.closed) seg(e.pts[e.pts.length - 1], e.pts[0]);
+      for (const g of geom(e)) for (let i = 1; i < g.length; i++) seg(g[i - 1], g[i]); break;
+    case "circ": o.push({ p: e.c, k: "cen" }); for (let i = 0; i < 4; i++) o.push({ p: pt(e.c.x + e.r * Math.cos(i * Math.PI / 2), e.c.y + e.r * Math.sin(i * Math.PI / 2)), k: "end" }); break;
+    case "arc": { o.push({ p: e.c, k: "cen" }); const g = geom(e)[0]; o.push({ p: g[0], k: "end" }, { p: g[g.length - 1], k: "end" }, { p: g[Math.floor(g.length / 2)], k: "mid" }); break; }
+    case "dim": o.push({ p: e.a, k: "end" }, { p: e.b, k: "end" }); break;
+    case "text": o.push({ p: e.p, k: "end" }); break;
+    case "img": for (const p of imgBox(e)) o.push({ p, k: "end" }); break;
+    case "open": { const g = openGeo(e); o.push({ p: e.p, k: "mid" }); g.mask.forEach(p => o.push({ p, k: "end" })); break; }
+    case "roof": for (let i = 0; i < e.pts.length; i++) seg(e.pts[i], e.pts[(i + 1) % e.pts.length]); break;
+  }
+  return o;
+}
+function grips(e) { // pontos que dá para arrastar
+  switch (e.t) {
+    case "line": return [{ p: e.a, set: q => Object.assign(e.a, q) }, { p: e.b, set: q => Object.assign(e.b, q) }];
+    case "open": return [{ p: e.p, set: q => { const w = wallAt(q, 0.4); if (w && !w.free) { Object.assign(e.p, w.p); e.ang = w.ang; e.d = w.d; } else Object.assign(e.p, q); } }];
+    case "pl": case "wall": case "roof": { const g = e.pts.map(p => ({ p, set: q => Object.assign(p, q) }));
+      for (let i = 0; i < e.pts.length - (e.closed || e.t === "roof" ? 0 : 1); i++) { const a = e.pts[i], b = e.pts[(i + 1) % e.pts.length];
+        g.push({ p: mul(add(a, b), 0.5), ins: true, set: q => { e.pts.splice(i + 1, 0, pt(q.x, q.y)); } }); }
+      return g; }
+    case "circ": return [{ p: e.c, set: q => Object.assign(e.c, q) }, { p: pt(e.c.x + e.r, e.c.y), set: q => { e.r = Math.max(1e-4, dist(e.c, q)); } }];
+    case "arc": { const s = pt(e.c.x + e.r * Math.cos(e.a0), e.c.y + e.r * Math.sin(e.a0)), f = pt(e.c.x + e.r * Math.cos(e.a1), e.c.y + e.r * Math.sin(e.a1));
+      return [{ p: e.c, set: q => Object.assign(e.c, q) }, { p: s, set: q => { e.a0 = Math.atan2(q.y - e.c.y, q.x - e.c.x); } }, { p: f, set: q => { e.a1 = Math.atan2(q.y - e.c.y, q.x - e.c.x); } }]; }
+    case "dim": { const n = perp(nrm(sub(e.b, e.a))), m = add(mul(add(e.a, e.b), 0.5), mul(n, e.o));
+      return [{ p: e.a, set: q => Object.assign(e.a, q) }, { p: e.b, set: q => Object.assign(e.b, q) }, { p: m, set: q => { const d = sub(q, e.a); e.o = d.x * n.x + d.y * n.y; } }]; }
+    case "text": case "img": return [{ p: e.p, set: q => Object.assign(e.p, q) }];
+  }
+  return [];
+}
+
+/* ---------------- tela ---------------- */
+let cw = 0, ch = 0, dpr = 1;
+function resize() { const r = $("#wrap").getBoundingClientRect(); dpr = window.devicePixelRatio || 1; cw = r.width; ch = r.height; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); draw(); }
+const RR = () => V.r * D2R; // giro da tela em radianos (horário)
+function W2S(p) { const r = RR(), c = Math.cos(r), s = Math.sin(r), dx = (p.x - V.x) * V.z, dy = (p.y - V.y) * V.z;
+  return pt(cw / 2 + dx * c + dy * s, ch / 2 - (-dx * s + dy * c)); }
+function S2W(sx, sy) { const r = RR(), c = Math.cos(r), s = Math.sin(r), X = sx - cw / 2, Y = ch / 2 - sy;
+  return pt(V.x + (X * c - Y * s) / V.z, V.y + (X * s + Y * c) / V.z); }
+function viewBox() { const cs = [S2W(0, 0), S2W(cw, 0), S2W(cw, ch), S2W(0, ch)];
+  return { x0: Math.min(...cs.map(p => p.x)), x1: Math.max(...cs.map(p => p.x)), y0: Math.min(...cs.map(p => p.y)), y1: Math.max(...cs.map(p => p.y)) }; }
+const bbHit = (b, v, m = 0) => b.x1 >= v.x0 - m && b.x0 <= v.x1 + m && b.y1 >= v.y0 - m && b.y0 <= v.y1 + m;
+const light = () => P.set.bg === "light";
+let maskOverride = null; const MASKBG = () => maskOverride || (light() ? "#f4f5f2" : "#111418");
+const ordered = list => [...list.filter(e => e.t !== "open"), ...list.filter(e => e.t === "open")]; // portas e janelas por cima das paredes
+function scrColor(c) { if (!light()) return c; const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  if (r * 0.3 + g * 0.59 + b * 0.11 > 170) { const k = 0.45; return `rgb(${r * k | 0},${g * k | 0},${b * k | 0})`; } return c; }
+const dashOf = (lt, px) => lt === "dash" ? [8, 5] : lt === "dot" ? [10, 4, 2, 4] : [];
+
+let raf = 0;
+const draw = () => { if (!raf) raf = requestAnimationFrame(render); };
+function render() {
+  raf = 0;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = light() ? "#f4f5f2" : "#111418"; ctx.fillRect(0, 0, cw, ch);
+  const vb = viewBox();
+  drawGrid(vb);
+  // imagens de fundo primeiro
+  for (const e of P.ents) if (e.t === "img" && layerOf(e).vis && bbHit(bbox(e), vb)) drawImg(e);
+  CODES = codesMap();
+  for (const e of ordered(P.ents)) { if (e.t === "img" || !layerOf(e).vis) continue; if (!bbHit(bbox(e), vb)) continue; drawEnt(e, S.sel.has(e.id) ? "sel" : S.hover === e.id ? "hov" : null); }
+  // alças
+  if (S.tool === "select" && S.sel.size && S.sel.size < 60) for (const e of P.ents) if (S.sel.has(e.id)) for (const g of grips(e)) { const s = W2S(g.p);
+    ctx.fillStyle = g.ins ? "#3da5ff55" : "#3da5ff"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.fillRect(s.x - 4, s.y - 4, 8, 8); ctx.strokeRect(s.x - 4, s.y - 4, 8, 8); }
+  drawPreview();
+  if (S.box) { const b = S.box, x = Math.min(b.x0, b.x1), y = Math.min(b.y0, b.y1), w = Math.abs(b.x1 - b.x0), h = Math.abs(b.y1 - b.y0), cross = b.x1 < b.x0;
+    ctx.setLineDash(cross ? [5, 4] : []); ctx.strokeStyle = cross ? "#38d39f" : "#3da5ff"; ctx.fillStyle = cross ? "#38d39f22" : "#3da5ff22"; ctx.lineWidth = 1;
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]); }
+  if (S.snap && S.cur) drawSnapMark(S.snap);
+  if (S.cur && S.tool !== "select" && S.tool !== "pan") { const s = W2S(S.cur); ctx.strokeStyle = light() ? "#0008" : "#fff8"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(s.x - 14, s.y); ctx.lineTo(s.x + 14, s.y); ctx.moveTo(s.x, s.y - 14); ctx.lineTo(s.x, s.y + 14); ctx.stroke(); }
+  updNorth();
+}
+function drawGrid(vb) {
+  let step = P.set.grid || 1; while (step * V.z < 14) step *= 5; while (step * V.z > 140) step /= 5;
+  const big = step * 5, n = ((vb.x1 - vb.x0) / step) * ((vb.y1 - vb.y0) / step); if (n > 40000) return;
+  ctx.lineWidth = 1;
+  for (const [st, col] of [[step, light() ? "#0000000d" : "#ffffff0a"], [big, light() ? "#0000001c" : "#ffffff17"]]) {
+    ctx.strokeStyle = col; ctx.beginPath();
+    for (let x = Math.floor(vb.x0 / st) * st; x <= vb.x1; x += st) { const a = W2S(pt(x, vb.y0)), b = W2S(pt(x, vb.y1)); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    for (let y = Math.floor(vb.y0 / st) * st; y <= vb.y1; y += st) { const a = W2S(pt(vb.x0, y)), b = W2S(pt(vb.x1, y)); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    ctx.stroke();
+  }
+  const o = W2S(pt(0, 0)); ctx.strokeStyle = "#ff5a2a88"; ctx.beginPath(); ctx.moveTo(o.x - 8, o.y); ctx.lineTo(o.x + 8, o.y); ctx.moveTo(o.x, o.y - 8); ctx.lineTo(o.x, o.y + 8); ctx.stroke();
+}
+function pathPl(pl) { ctx.beginPath(); pl.forEach((p, i) => { const s = W2S(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); }
+function drawText(s, p, h, rot, col) {
+  const px = h * V.z; const o = W2S(p); ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(RR() - rot); ctx.fillStyle = col;
+  if (px < 2) { ctx.fillRect(0, -px, textW(s, h) * V.z, Math.max(1, px)); ctx.restore(); return; }
+  ctx.font = px + "px Arial"; ctx.textBaseline = "alphabetic"; String(s).split("\n").forEach((l, i) => ctx.fillText(l, 0, i * px * 1.25)); ctx.restore();
+}
+function drawEnt(e, st) {
+  const L = layerOf(e), col = st === "sel" ? "#3da5ff" : scrColor(colorOf(e));
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1, Math.min(4, 1 + (lwOf(e) - 0.18) * 4)) + (st === "hov" ? 1.5 : 0);
+  ctx.setLineDash(dashOf(e.lt || L.lt)); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (e.t === "text") { drawText(e.s, e.p, e.h, e.rot || 0, col); if (st) { ctx.setLineDash([3, 3]); ctx.lineWidth = 1; pathPl(geom(e)[0]); ctx.stroke(); } ctx.setLineDash([]); return; }
+  if (e.t === "open") { const o = openGeo(e); ctx.setLineDash([]); ctx.save(); ctx.fillStyle = MASKBG(); pathPl([...o.mask, o.mask[0]]); ctx.fill(); ctx.restore();
+    ctx.lineWidth = Math.max(1, ctx.lineWidth * 0.8); for (const pl of o.lines) { pathPl(pl); ctx.stroke(); }
+    for (const t of extraTexts(e)) drawText(t.s, t.p, t.h, t.ang, col); return; }
+  if (e.t === "roof") { const r = roofGeo(e); ctx.setLineDash([9, 5]); pathPl(r.outline); ctx.stroke(); ctx.setLineDash([]);
+    if (st) { ctx.save(); ctx.globalAlpha = 0.08; pathPl(r.outline); ctx.fill(); ctx.restore(); }
+    for (const pl of r.lines) { pathPl(pl); ctx.stroke(); } for (const t of r.labels) drawText(t.s, t.p, t.h, t.ang, col); return; }
+  const g = geom(e);
+  if (e.fill && (e.closed || e.t === "circ")) { ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = scrColor(e.fill); ctx.beginPath();
+    for (const pl of g) pl.forEach((p, i) => { const s = W2S(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.fill("evenodd"); ctx.restore(); }
+  if (e.t === "wall") { ctx.save(); ctx.globalAlpha = 0.18; ctx.beginPath(); for (const pl of g) pl.forEach((p, i) => { const s = W2S(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.fill("evenodd"); ctx.restore(); }
+  for (const pl of g) { pathPl(pl); ctx.stroke(); }
+  if (e.t === "dim") { const d = dimGeo(e); ctx.setLineDash([]); drawText(d.txt, d.tp, d.th, d.ang, col); }
+  ctx.setLineDash([]);
+}
+function drawImg(e) {
+  const src = P.imgs[e.src]; if (!src) return;
+  let im = imgCache[e.src]; if (!im) { im = imgCache[e.src] = new Image(); im.onload = draw; im.src = src; }
+  if (!im.complete || !im.naturalWidth) return;
+  const o = W2S(e.p); ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(RR() - (e.rot || 0)); ctx.globalAlpha = e.op ?? 0.6;
+  if (light() === false && e.inv !== false) ctx.filter = "invert(1) hue-rotate(180deg)";
+  ctx.drawImage(im, 0, -e.h * V.z, e.w * V.z, e.h * V.z); ctx.restore();
+  if (S.sel.has(e.id)) { ctx.strokeStyle = "#3da5ff"; ctx.lineWidth = 1.5; pathPl(geom(e)[0]); ctx.stroke(); }
+}
+function drawSnapMark(sn) { const s = W2S(sn.p); ctx.strokeStyle = "#ffb020"; ctx.lineWidth = 2; ctx.beginPath();
+  if (sn.k === "end") ctx.rect(s.x - 6, s.y - 6, 12, 12);
+  else if (sn.k === "mid") { ctx.moveTo(s.x, s.y - 7); ctx.lineTo(s.x + 7, s.y + 6); ctx.lineTo(s.x - 7, s.y + 6); ctx.closePath(); }
+  else if (sn.k === "cen") ctx.arc(s.x, s.y, 7, 0, 7);
+  else if (sn.k === "int") { ctx.moveTo(s.x - 6, s.y - 6); ctx.lineTo(s.x + 6, s.y + 6); ctx.moveTo(s.x + 6, s.y - 6); ctx.lineTo(s.x - 6, s.y + 6); }
+  else if (sn.k === "near") { ctx.moveTo(s.x - 6, s.y - 6); ctx.lineTo(s.x + 6, s.y - 6); ctx.lineTo(s.x - 6, s.y + 6); ctx.lineTo(s.x + 6, s.y + 6); ctx.closePath(); }
+  else if (sn.k === "grid") { ctx.arc(s.x, s.y, 3, 0, 7); }
+  ctx.stroke(); }
+function tmpEnt() { // entidade em construção, para a prévia
+  const p = S.pts, c = S.cur; if (!c) return null; const L = P.cur;
+  switch (S.tool) {
+    case "line": return p.length ? { t: "line", a: p[p.length - 1], b: c, layer: L } : null;
+    case "pl": return p.length ? { t: "pl", pts: [...p, c], layer: L } : null;
+    case "wall": return p.length ? { t: "wall", pts: [...p, c], w: P.set.wall, layer: layFor("wall") } : null;
+    case "rect": return p.length ? { t: "pl", closed: true, pts: [p[0], pt(c.x, p[0].y), c, pt(p[0].x, c.y)], layer: L } : null;
+    case "circ": return p.length ? { t: "circ", c: p[0], r: Math.max(1e-6, dist(p[0], c)), layer: L } : null;
+    case "arc": if (p.length === 1) return { t: "line", a: p[0], b: c, layer: L }; if (p.length === 2) { const a = arcFrom3(p[0], p[1], c); return a ? { t: "arc", ...a, layer: L } : null; } return null;
+    case "dim": if (p.length === 1) return { t: "line", a: p[0], b: c, layer: L }; if (p.length === 2) { const n = perp(nrm(sub(p[1], p[0]))), d = sub(c, p[0]); return { t: "dim", a: p[0], b: p[1], o: d.x * n.x + d.y * n.y, layer: layFor("dim") }; } return null;
+    case "door": case "window": return { t: "open", ...placeOpen(S.rawCur || c), layer: layFor("open") };
+    case "roof": if (!p.length) return null; if (p.length === 1) { const a = p[0]; return { t: "roof", pts: [a, pt(c.x, a.y), c, pt(a.x, c.y)], type: OPT.roof.type, slope: OPT.roof.slope, ra: Math.abs(c.x - a.x) >= Math.abs(c.y - a.y) ? 0 : Math.PI / 2, layer: L }; }
+      return { t: "roof", pts: [...p, c], type: OPT.roof.type, slope: OPT.roof.slope, ra: longestAng([...p, c]), layer: L };
+    case "measure": case "calib": case "mirror": case "north": return p.length === 1 ? { t: "line", a: p[0], b: c, layer: L } : null;
+  }
+  return null;
+}
+function drawPreview() {
+  const e = tmpEnt(); if (e) { ctx.globalAlpha = 0.85; drawEnt(e, null); ctx.globalAlpha = 1;
+    if (["line", "pl", "wall", "measure", "calib", "dim"].includes(S.tool) && S.pts.length) { const a = S.pts[S.pts.length - 1], b = S.cur, d = dist(a, b);
+      if (d > 0) { const m = W2S(mul(add(a, b), 0.5)), an = Math.atan2(b.y - a.y, b.x - a.x) / D2R; ctx.fillStyle = "#ffb020"; ctx.font = "12px system-ui";
+        ctx.fillText(`${fmtM(d)}  ${((an + 360) % 360).toFixed(1)}°`, m.x + 10, m.y - 10); } } }
+  if (S.tool === "rect" && S.pts.length && S.cur) { const w = Math.abs(S.cur.x - S.pts[0].x), h = Math.abs(S.cur.y - S.pts[0].y), m = W2S(S.cur);
+    ctx.fillStyle = "#ffb020"; ctx.font = "12px system-ui"; ctx.fillText(`${fmtM(w)} × ${fmtM(h)}`, m.x + 12, m.y - 12); }
+  // mover, copiar, girar, espelhar, escalar: fantasma da seleção
+  if (["move", "copy", "rotate", "mirror"].includes(S.tool) && S.pts.length && S.cur) {
+    const ghosts = selEnts().map(clone);
+    for (const g of ghosts) { if (S.tool === "rotate") xRot(g, S.pts[0], Math.atan2(S.cur.y - S.pts[0].y, S.cur.x - S.pts[0].x));
+      else if (S.tool === "mirror") { if (dist(S.pts[0], S.cur) > 1e-9) xMirror(g, S.pts[0], S.cur); } else xMove(g, sub(S.cur, S.pts[0])); }
+    ctx.globalAlpha = 0.55; ghosts.forEach(g => g.t === "img" ? drawImg(g) : drawEnt(g, null)); ctx.globalAlpha = 1;
+    const a = W2S(S.pts[0]), b = W2S(S.cur); ctx.strokeStyle = "#ffb020"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (S.tool === "offset" && S.offEnt && S.cur) { const g = offsetEnt(S.offEnt, S.cur); if (g) { ctx.globalAlpha = 0.7; drawEnt(g, null); ctx.globalAlpha = 1; } }
+}
+
+/* ---------------- encaixe ---------------- */
+function nearEnts(w, tolW) { const v = { x0: w.x - tolW, x1: w.x + tolW, y0: w.y - tolW, y1: w.y + tolW };
+  return P.ents.filter(e => layerOf(e).vis && bbHit(bbox(e), v)); }
+function findSnap(sx, sy, base) {
+  const w = S2W(sx, sy), tol = 12, tolW = tol / V.z;
+  if (S.osnap) {
+    const near = nearEnts(w, tolW);
+    let best = null, bd = tol;
+    for (const e of near) for (const s of snapPts(e)) { const d = dist(W2S(s.p), pt(sx, sy)); if (d < bd - (s.k === "end" ? 2 : 0)) { bd = d; best = s; } }
+    if (!best) { // cruzamentos
+      const segs = []; for (const e of near) { if (e.t === "text" || e.t === "img") continue; for (const pl of geom(e)) for (let i = 1; i < pl.length; i++) { const a = pl[i - 1], b = pl[i];
+        if (segDist(w, a, b) < tolW * 2) segs.push([a, b, e.id]); } }
+      for (let i = 0; i < segs.length && i < 400; i++) for (let j = i + 1; j < segs.length && j < 400; j++) { if (segs[i][2] === segs[j][2] && Math.abs(i - j) < 2) continue;
+        const x = segX(segs[i][0], segs[i][1], segs[j][0], segs[j][1]); if (x) { const d = dist(W2S(x), pt(sx, sy)); if (d < bd) { bd = d; best = { p: x, k: "int" }; } } }
+    }
+    if (best) return { p: pt(best.p.x, best.p.y), k: best.k };
+  }
+  let p = w;
+  if (S.ortho && base) { const d = sub(w, base); p = Math.abs(d.x) >= Math.abs(d.y) ? pt(w.x, base.y) : pt(base.x, w.y); }
+  if (S.gsnap) { const g = P.set.grid || 1; p = pt(Math.round(p.x / g) * g, Math.round(p.y / g) * g); return { p, k: "grid" }; }
+  return { p, k: null };
+}
+function pick(sx, sy) { const w = S2W(sx, sy), tolW = 6 / V.z; let best = null, bd = tolW;
+  for (let i = P.ents.length - 1; i >= 0; i--) { const e = P.ents[i], L = layerOf(e); if (!L.vis || L.lock) continue; if (!bbHit(bbox(e), { x0: w.x, x1: w.x, y0: w.y, y1: w.y }, tolW)) continue;
+    if (e.t === "text" || e.t === "img" || e.t === "open" || (e.fill && e.closed)) { if (inPoly(w, geom(e)[0])) { if (e.t !== "img" || !best) return e; } }
+    for (const pl of geom(e)) for (let k = 1; k < pl.length; k++) { const d = segDist(w, pl[k - 1], pl[k]); if (d < bd) { bd = d; best = e; } }
+    if (e.t === "dim") { const d = dimGeo(e), wd = textW(d.txt, d.th); if (segDist(w, d.tp, add(d.tp, pt(Math.cos(d.ang) * wd, Math.sin(d.ang) * wd))) < d.th) return e; }
+  }
+  return best; }
+function inPoly(p, ps) { let c = false; for (let i = 0, j = ps.length - 1; i < ps.length; j = i++) { const a = ps[i], b = ps[j];
+  if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; }
+
+/* ---------------- histórico e salvar ---------------- */
+const snapState = () => JSON.stringify({ layers: P.layers, ents: P.ents, cur: P.cur, nid: P.nid }, (k, v) => k[0] === "_" ? undefined : v);
+function commit() { hist.push(snapState()); if (hist.length > 150) hist.shift(); redo.length = 0; }
+function restore(s) { const o = JSON.parse(s); P.layers = o.layers; P.ents = o.ents; P.cur = o.cur; P.nid = o.nid; S.sel.clear(); changed(); }
+function undo() { if (!hist.length) return toast("Nada para desfazer"); redo.push(snapState()); restore(hist.pop()); }
+function redoF() { if (!redo.length) return; hist.push(snapState()); restore(redo.pop()); }
+let saveT = 0;
+function changed() { renderSide(); draw(); clearTimeout(saveT); saveT = setTimeout(save, 600); }
+let db = null;
+function idb() { return db ? Promise.resolve(db) : new Promise((res, rej) => { const r = indexedDB.open("desenho-projetos", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("proj", { keyPath: "id" }); r.onsuccess = () => res(db = r.result); r.onerror = () => rej(r.error); }); }
+async function dbOp(mode, fn) { const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction("proj", mode), st = tx.objectStore("proj"); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); }); }
+const serial = () => JSON.parse(JSON.stringify(P, (k, v) => k[0] === "_" ? undefined : v));
+async function save() { try { P.updated = Date.now(); P.name = $("#pname").value || "Projeto"; await dbOp("readwrite", st => st.put(serial())); localStorage.setItem("desenho-last", P.id); } catch (e) { toast("Não consegui salvar no navegador: " + e.message); } }
+const listProj = () => dbOp("readonly", st => st.getAll());
+function loadProj(o) { const n = newProj(); P = Object.assign(n, o); P.set = Object.assign(newProj().set, o.set || {}); P.view = Object.assign({ x: 0, y: 0, z: 40, r: 0 }, o.view || {}); V = P.view;
+  P.imgs = P.imgs || {}; hist.length = redo.length = 0; S.sel.clear(); $("#pname").value = P.name; for (const k in imgCache) delete imgCache[k]; stopCompass(); renderSettings(); setTool("select"); changed(); }
+
+/* ---------------- ferramentas ---------------- */
+const IC = {
+  select: '<path d="M5 3l12 8-6 1.5L8 19z"/>',
+  line: '<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',
+  pl: '<path d="M3 19l6-9 5 5 7-11"/>',
+  wall: '<path d="M3 7h18M3 12h18M7 7v5M15 7v5" /><path d="M3 17h12v-5"/>',
+  rect: '<rect x="4" y="6" width="16" height="12"/>',
+  circ: '<circle cx="12" cy="12" r="8"/><path d="M12 12h8"/>',
+  arc: '<path d="M4 18A9 9 0 0 1 20 18"/>',
+  dim: '<path d="M4 8v10M20 8v10M4 13h16"/><path d="M6 11l-2 2 2 2M18 11l2 2-2 2"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
+  rotate: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>',
+  mirror: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 6L3 18h6zM15 6l6 12h-6z"/>',
+  offset: '<path d="M4 18L18 4"/><path d="M8 21L21 8" stroke-dasharray="3 2"/>',
+  measure: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  calib: '<circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+  north: '<path d="M12 3l5 16-5-4-5 4z"/>',
+  door: '<path d="M4 20h4M16 20h4M8 20V8"/><path d="M8 8a12 12 0 0 1 12 12"/>',
+  window: '<path d="M3 9h18M3 15h18M3 9v6M21 9v6M3 12h18"/>',
+  roof: '<path d="M3 11L12 4l9 7"/><path d="M5 10v9h14v-9"/>',
+};
+const TOOLS = [["select", "Selecionar e editar", "V"], ["line", "Linha", "L"], ["pl", "Polilinha", "P"], ["wall", "Parede", "W"], ["rect", "Retângulo", "R"], ["circ", "Círculo", "C"],
+  ["arc", "Arco por 3 pontos", "A"], ["dim", "Cota", "D"], ["text", "Texto", "T"], "-", ["door", "Porta", "Q"], ["window", "Janela", "J"], ["roof", "Telhado", "Y"], "-", ["move", "Mover", "M"], ["copy", "Copiar", "K"], ["rotate", "Girar", "G"],
+  ["mirror", "Espelhar", "E"], ["offset", "Paralela (offset)", "O"], "-", ["measure", "Medir distância", "N"], ["calib", "Escalar por medida conhecida", "S"], ["north", "Indicar o norte da planta", "B"]];
+$("#tools").innerHTML = TOOLS.map(t => t === "-" ? "<hr>" : `<button data-t="${t[0]}" title="${t[1]} (${t[2]})" aria-label="${t[1]}"><svg viewBox="0 0 24 24">${IC[t[0]]}</svg><i>${t[2]}</i></button>`).join("");
+$("#tools").onclick = e => { const b = e.target.closest("button"); if (b) setTool(b.dataset.t); };
+const HINTS = {
+  select: "Clique para selecionar. Arraste da esquerda p/ direita = janela, da direita p/ esquerda = cruzamento. Arraste os quadradinhos azuis para editar.",
+  line: ["Clique o <b>primeiro ponto</b>", "Clique o <b>próximo ponto</b> ou digite a medida. Enter/botão direito termina"],
+  pl: ["Clique o <b>primeiro ponto</b>", "Próximo ponto, ou digite a medida. Clique no 1º ponto para fechar. Enter termina"],
+  wall: ["Clique o <b>início da parede</b> (eixo). Espessura no painel", "Próximo ponto da parede, ou digite a medida. Clique no 1º ponto para fechar. Enter termina"],
+  rect: ["Clique o <b>primeiro canto</b>", "Clique o canto oposto ou digite <b>largura,altura</b>"],
+  circ: ["Clique o <b>centro</b>", "Clique ou digite o <b>raio</b>"],
+  arc: ["Clique o <b>início</b> do arco", "Clique um <b>ponto no meio</b> do arco", "Clique o <b>fim</b> do arco"],
+  dim: ["Clique o <b>primeiro ponto</b> a cotar", "Clique o <b>segundo ponto</b>", "Clique onde fica a <b>linha da cota</b> (ou digite a distância)"],
+  text: ["Clique onde vai o <b>texto</b>"],
+  move: ["Clique o <b>ponto base</b>", "Clique o <b>destino</b> ou digite a distância"],
+  copy: ["Clique o <b>ponto base</b>", "Clique o <b>destino</b> (pode repetir) ou digite a distância. Enter termina"],
+  rotate: ["Clique o <b>centro do giro</b>", "Clique a direção ou digite o <b>ângulo</b> em graus (anti-horário)"],
+  mirror: ["Clique o <b>1º ponto do eixo</b> do espelho", "Clique o <b>2º ponto do eixo</b>"],
+  offset: ["Digite a <b>distância</b> e Enter, depois clique no objeto", "Clique no <b>objeto</b>", "Clique do <b>lado</b> onde vai a paralela"],
+  measure: ["Clique o <b>primeiro ponto</b>", "Clique o <b>segundo ponto</b>"],
+  calib: ["Clique o <b>1º ponto</b> de uma medida conhecida", "Clique o <b>2º ponto</b> da medida conhecida"],
+  north: ["Clique um ponto da <b>seta do norte</b> (de baixo)", "Clique a <b>ponta da seta</b> do norte"],
+  door: ["Clique <b>na parede</b> onde vai a porta. O lado do mouse define para onde ela abre. Digite um número para mudar a largura"],
+  window: ["Clique <b>na parede</b> onde vai a janela. Digite um número para mudar a largura"],
+  roof: ["Clique o <b>1º canto</b> do telhado (borda com beiral)", "Clique o canto oposto e Enter para um retângulo, ou continue clicando os cantos", "Mais cantos, ou clique no 1º ponto / Enter para fechar"],
+};
+const NEED_SEL = ["move", "copy", "rotate", "mirror"];
+function setTool(t) {
+  if (NEED_SEL.includes(t) && !S.sel.size) { toast("Selecione os objetos primeiro e depois escolha a ferramenta"); t = "select"; }
+  if (t === "calib" && !S.sel.size) toast("Sem seleção: vai escalar o desenho inteiro");
+  S.tool = t; S.pts = []; S.offEnt = null; S.offStage = t === "offset" ? 0 : null;
+  document.querySelectorAll("#tools button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  if (t === "offset") { $("#cmd").value = String(S.lastOff).replace(".", ","); setTimeout(() => { $("#cmd").focus(); $("#cmd").select(); }, 0); }
+  renderTopt(); hint(); draw();
+}
+const OPT = Object.assign({ door: { type: "abrir", w: 0.8, h: 2.1, mat: "madeira" }, window: { type: "correr", w: 1.2, h: 1.2, sill: 1.1, mat: "alumínio" }, roof: { type: "2aguas", slope: 30, mat: "telha cerâmica", eave: 0.6 } },
+  (() => { try { return JSON.parse(localStorage.getItem("desenho-opt")) || {}; } catch { return {}; } })());
+const saveOpt = () => { try { localStorage.setItem("desenho-opt", JSON.stringify(OPT)); } catch {} };
+const optSel = (id, obj, cur) => `<select id="${id}">${Object.entries(obj).map(([k, v]) => `<option value="${esc(k)}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+const matOpts = (kind, cur) => Object.fromEntries([...new Set([...(cur ? [cur] : []), ...MATS[kind]])].map(x => [x, x]));
+function renderTopt() {
+  const t = S.tool, el = $("#topt"); if (!["door", "window", "roof"].includes(t)) { el.innerHTML = ""; return; } const o = OPT[t];
+  const num = (id, v, lab, st = 0.05) => `<label style="font-size:12px;color:var(--mut)">${lab} <input id="${id}" type="number" step="${st}" value="${v}" style="width:70px"></label>`;
+  el.innerHTML = t === "roof" ? optSel("oT", ROOFS, o.type) + num("oS", o.slope, "incl. %", 1) + num("oE", o.eave, "beiral", 0.05) + optSel("oM", matOpts("roof", o.mat), o.mat)
+    : optSel("oT", t === "door" ? DOORS : WINDOWS, o.type) + num("oW", o.w, "larg.") + num("oH", o.h, "alt.") + (t === "window" ? num("oSi", o.sill, "peitoril") : "") + optSel("oM", matOpts(t, o.mat), o.mat);
+  el.querySelectorAll("select,input").forEach(x => x.onchange = () => { const v = x.value; const k = { oT: "type", oW: "w", oH: "h", oSi: "sill", oS: "slope", oE: "eave", oM: "mat" }[x.id];
+    o[k] = x.tagName === "SELECT" ? v : parseNum(v) || o[k]; saveOpt(); draw(); });
+}
+function wallAt(q, maxM) { // parede mais perto do ponto: posição no eixo, ângulo e espessura
+  let best = null, bd = Infinity;
+  for (const e of P.ents) { if (e.t !== "wall" || !layerOf(e).vis) continue; const n = e.pts.length;
+    for (let i = 0; i < n - (e.closed ? 0 : 1); i++) { const a = e.pts[i], b = e.pts[(i + 1) % n], d = segDist(q, a, b); const tol = e.w / 2 + (maxM ?? 16 / V.z);
+      if (d < tol && d < bd) { bd = d; best = { e, a, b }; } } }
+  if (!best) return null;
+  const { e, a, b } = best, ab = sub(b, a), L = len(ab), u = mul(ab, 1 / L), t = (q.x - a.x) * u.x + (q.y - a.y) * u.y;
+  const side = Math.sign((q.x - a.x) * -u.y + (q.y - a.y) * u.x) || 1;
+  return { p: add(a, mul(u, Math.max(0, Math.min(L, t)))), ang: Math.atan2(u.y, u.x), d: e.w * 1.04, wall: e.id, side, a, b, L, t };
+}
+function placeOpen(q) { const o = OPT[S.tool], w = wallAt(q);
+  if (!w) return { kind: S.tool, type: o.type, w: o.w, h: o.h, sill: S.tool === "window" ? o.sill : undefined, mat: o.mat, p: cp(q), ang: 0, d: P.set.wall * 1.04, s: 1, m: 1 };
+  const half = o.w / 2, t = Math.max(half, Math.min(w.L - half, w.t)), u = nrm(sub(w.b, w.a)), p = w.L >= o.w ? add(w.a, mul(u, t)) : w.p;
+  return { kind: S.tool, type: o.type, w: o.w, h: o.h, sill: S.tool === "window" ? o.sill : undefined, mat: o.mat, p, ang: w.ang, d: w.d, s: w.side, m: 1, wall: w.wall }; }
+function hint() { const h = HINTS[S.tool]; let s = typeof h === "string" ? h : h[Math.min(S.tool === "offset" ? S.offStage : S.pts.length, h.length - 1)]; $("#hint").innerHTML = s; }
+function layFor(kind) { // paredes, cotas e textos vão para a camada própria se a atual for a "Geral"
+  const cur = P.layers.find(l => l.id === P.cur); if (cur && cur.id !== "L0") return P.cur;
+  const name = { wall: "Paredes", dim: "Cotas", text: "Textos", open: "Esquadrias", roof: "Telhado" }[kind]; const l = P.layers.find(x => x.name === name); return l ? l.id : P.cur; }
+function addEnt(e) { e.id = newId(); e.layer = e.layer || P.cur; P.ents.push(e); return e; }
+const selEnts = () => P.ents.filter(e => S.sel.has(e.id));
+const cp = p => pt(p.x, p.y);
+
+function clickPoint(p) {
+  const t = S.tool, ps = S.pts;
+  switch (t) {
+    case "line": if (ps.length) { commit(); addEnt({ t: "line", a: cp(ps[ps.length - 1]), b: cp(p) }); changed(); } ps.push(p); break;
+    case "pl": case "wall":
+      if (ps.length > 2 && dist(W2S(p), W2S(ps[0])) < 10) { finishPoly(true); return; }
+      ps.push(p); break;
+    case "rect": if (!ps.length) ps.push(p); else { const a = ps[0]; if (Math.abs(p.x - a.x) > 1e-9 && Math.abs(p.y - a.y) > 1e-9) { commit(); addEnt({ t: "pl", closed: true, pts: [cp(a), pt(p.x, a.y), cp(p), pt(a.x, p.y)] }); changed(); } S.pts = []; } break;
+    case "circ": if (!ps.length) ps.push(p); else { commit(); addEnt({ t: "circ", c: cp(ps[0]), r: Math.max(1e-6, dist(ps[0], p)) }); changed(); S.pts = []; } break;
+    case "arc": if (ps.length < 2) ps.push(p); else { const a = arcFrom3(ps[0], ps[1], p); if (a) { commit(); addEnt({ t: "arc", ...a }); changed(); } S.pts = []; } break;
+    case "dim": if (ps.length < 2) ps.push(p); else { const e = tmpEnt(); if (e && dist(e.a, e.b) > 1e-9) { commit(); addEnt({ t: "dim", a: cp(e.a), b: cp(e.b), o: e.o, layer: e.layer }); changed(); } S.pts = []; } break;
+    case "text": askText(p); break;
+    case "door": case "window": { const o = placeOpen(S.rawCur || p); commit(); addEnt({ t: "open", ...o, layer: layFor("open") }); changed(); break; }
+    case "roof": if (ps.length > 2 && dist(W2S(p), W2S(ps[0])) < 10) { finishPoly(true); return; } ps.push(p); break;
+    case "move": case "copy":
+      if (!ps.length) ps.push(p); else { doMove(sub(p, ps[0])); if (t === "move") { S.pts = []; setTool("select"); return; } } break;
+    case "rotate": if (!ps.length) ps.push(p); else { doRotate(Math.atan2(p.y - ps[0].y, p.x - ps[0].x)); return; } break;
+    case "mirror": if (!ps.length) ps.push(p); else if (dist(ps[0], p) > 1e-9) { commit(); for (const e of selEnts()) xMirror(e, ps[0], p); changed(); setTool("select"); return; } break;
+    case "measure": if (!ps.length) ps.push(p); else { const d = sub(p, ps[0]); toast(`Distância ${fmtM(len(d))} · Δx ${fmtM(Math.abs(d.x))} · Δy ${fmtM(Math.abs(d.y))}`, 6000); S.pts = []; } break;
+    case "calib": if (!ps.length) ps.push(p); else { const a = ps[0], d = dist(a, p); S.pts = []; if (d > 1e-9) askCalib(a, d); } break;
+    case "north": if (!ps.length) ps.push(p); else { const d = sub(p, ps[0]); P.set.north = Math.round(((90 - Math.atan2(d.y, d.x) / D2R) % 360 + 360) % 360 * 10) / 10; renderSettings(); changed(); toast(`Norte da planta: ${P.set.north}° (a partir do topo, horário)`); setTool("select"); return; } break;
+    case "offset": offsetClick(p); return;
+  }
+  hint(); draw();
+}
+function longestAng(ps) { let bl = -1, a = 0; for (let i = 0; i < ps.length; i++) { const p = ps[i], q = ps[(i + 1) % ps.length], l = dist(p, q); if (l > bl) { bl = l; a = Math.atan2(q.y - p.y, q.x - p.x); } } return a; }
+function addRoof(pts) { const o = OPT.roof; commit(); addEnt({ t: "roof", pts: pts.map(cp), type: o.type, slope: o.slope, mat: o.mat, eave: o.eave, ra: longestAng(pts), layer: layFor("roof") }); changed(); S.pts = []; hint(); draw(); }
+function finishPoly(closed) {
+  if (S.tool === "roof") { const ps = S.pts; if (ps.length === 2) { const a = ps[0], c = ps[1]; if (Math.abs(c.x - a.x) > 1e-6 && Math.abs(c.y - a.y) > 1e-6) return addRoof([a, pt(c.x, a.y), c, pt(a.x, c.y)]); }
+    if (ps.length >= 3) return addRoof(ps); S.pts = []; hint(); draw(); return; }
+  const ps = S.pts; const t = S.tool;
+  if ((t === "pl" || t === "wall") && ps.length >= 2) { commit(); const e = { t, pts: ps.map(cp), closed: !!closed && ps.length > 2 }; if (t === "wall") { e.w = P.set.wall; e.layer = layFor("wall"); } addEnt(e); changed(); }
+  if (t === "copy") { setTool("select"); return; }
+  S.pts = []; hint(); draw();
+}
+function doMove(d) { commit(); if (S.tool === "copy") { const nw = selEnts().map(e => { const c = clone(e); c.id = newId(); xMove(c, d); return c; }); P.ents.push(...nw); }
+  else selEnts().forEach(e => xMove(e, d)); changed(); }
+function doRotate(a) { commit(); selEnts().forEach(e => xRot(e, S.pts[0], a)); changed(); setTool("select"); }
+
+function offsetEnt(e, p) { const d = S.lastOff; if (!d) return null;
+  if (e.t === "line") { const n = perp(nrm(sub(e.b, e.a))), s = Math.sign((p.x - e.a.x) * n.x + (p.y - e.a.y) * n.y) || 1; return { t: "line", a: add(e.a, mul(n, d * s)), b: add(e.b, mul(n, d * s)), layer: e.layer, color: e.color, lw: e.lw, lt: e.lt }; }
+  if (e.t === "circ" || e.t === "arc") { const r = dist(p, e.c) > e.r ? e.r + d : e.r - d; if (r <= 0) return null; return { ...clone(e), r, id: undefined }; }
+  if (e.t === "pl" || e.t === "wall") { const pts = e.pts; let bi = 0, bd = Infinity; const n = pts.length; for (let i = 0; i < n - (e.closed ? 0 : 1); i++) { const dd = segDist(p, pts[i], pts[(i + 1) % n]); if (dd < bd) { bd = dd; bi = i; } }
+    const a = pts[bi], b = pts[(bi + 1) % n], nn = perp(nrm(sub(b, a))), s = Math.sign((p.x - a.x) * nn.x + (p.y - a.y) * nn.y) || 1;
+    return { ...clone(e), pts: offsetPts(pts, d * s, e.closed), id: undefined }; }
+  return null; }
+function offsetClick(p) {
+  if (S.offStage === 0) { S.offStage = 1; }
+  if (S.offStage === 1) { const s = W2S(p), e = pick(s.x, s.y); if (!e || !["line", "pl", "wall", "circ", "arc"].includes(e.t)) { toast("Clique numa linha, polilinha, parede, círculo ou arco"); return; } S.offEnt = e; S.offStage = 2; hint(); draw(); return; }
+  if (S.offStage === 2) { const g = offsetEnt(S.offEnt, p); if (g) { commit(); delete g.id; addEnt(g); changed(); } S.offEnt = null; S.offStage = 1; hint(); draw(); }
+}
+
+/* entrada digitada */
+function parseNum(s) { return parseFloat(String(s).trim().replace(",", ".")); }
+function typed(str) {
+  str = str.trim(); if (!str) return false;
+  const t = S.tool, ps = S.pts, last = ps[ps.length - 1];
+  if (t === "door" || t === "window") { const v = parseNum(str); if (v > 0) { OPT[t].w = v; saveOpt(); renderTopt(); toast(`Largura ${fmtM(v)}`); draw(); return true; } return false; }
+  if (t === "offset") { const v = parseNum(str); if (v > 0) { S.lastOff = v; S.offStage = 1; hint(); toast(`Paralela a ${fmtM(v)}: clique no objeto`); return true; } return false; }
+  if (t === "rotate" && ps.length) { const v = parseNum(str); if (!isNaN(v)) { doRotate(v * D2R); return true; } return false; }
+  if (t === "circ" && ps.length) { const v = parseNum(str); if (v > 0) { clickPoint(add(ps[0], pt(v, 0))); return true; } return false; }
+  if (t === "dim" && ps.length === 2) { const v = parseNum(str); if (!isNaN(v)) { const n = perp(nrm(sub(ps[1], ps[0]))), side = S.cur ? Math.sign((S.cur.x - ps[0].x) * n.x + (S.cur.y - ps[0].y) * n.y) || 1 : 1; clickPoint(add(ps[0], mul(n, v * side))); return true; } return false; }
+  let p = null; const m2 = str.replace(/\s/g, "");
+  let mm;
+  if (t === "rect" && ps.length && (mm = m2.match(/^(-?[\d.,]+)[x;*](-?[\d.,]+)$/i) || m2.match(/^(-?\d+(?:[.]\d+)?),(-?\d+(?:[.]\d+)?)$/))) {
+    let w = parseNum(mm[1]), h = parseNum(mm[2]); if (S.cur) { if (S.cur.x < ps[0].x) w = -Math.abs(w); if (S.cur.y < ps[0].y) h = -Math.abs(h); } p = add(ps[0], pt(w, h)); }
+  else if ((mm = m2.match(/^@?(-?[\d.,]+)<(-?[\d.,]+)$/)) && last) { const d = parseNum(mm[1]), a = parseNum(mm[2]) * D2R; p = add(last, pt(d * Math.cos(a), d * Math.sin(a))); }
+  else if ((mm = m2.match(/^@(-?[\d.]+)[,;](-?[\d.]+)$/)) || (mm = m2.match(/^@(-?[\d,]+);(-?[\d,]+)$/))) { p = add(last || pt(0, 0), pt(parseNum(mm[1]), parseNum(mm[2]))); }
+  else if ((mm = m2.match(/^(-?[\d.]+),(-?[\d.]+)$/)) || (mm = m2.match(/^(-?[\d,]+);(-?[\d,]+)$/))) { p = pt(parseNum(mm[1]), parseNum(mm[2])); }
+  else if (/^-?[\d.,]+$/.test(m2)) { const d = parseNum(m2); const base = last || (ps.length ? ps[0] : null); if (!base || !S.cur || isNaN(d)) return false;
+    let dir = nrm(sub(S.cur, base)); if (S.ortho) dir = Math.abs(dir.x) >= Math.abs(dir.y) ? pt(Math.sign(dir.x) || 1, 0) : pt(0, Math.sign(dir.y) || 1); p = add(base, mul(dir, d)); }
+  if (!p) return false;
+  clickPoint(p); return true;
+}
+
+/* ---------------- ponteiro ---------------- */
+const ptrs = new Map(); let pinch = null, space = false;
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: dist(a, b), m: mul(add(a, b), 0.5), z: V.z, w: S2W((a.x + b.x) / 2, (a.y + b.y) / 2), ang: Math.atan2(b.y - a.y, b.x - a.x), r: V.r }; S.drag = null; S.box = null; return; }
+  if (e.button === 1 || space || (e.button === 0 && S.tool === "pan")) { S.drag = { pan: true, sx: e.offsetX, sy: e.offsetY, v: { ...V } }; e.preventDefault(); return; }
+  if (e.button === 2) return;
+  S.down = { x: e.offsetX, y: e.offsetY, t: e.pointerType };
+  if (S.tool === "select") {
+    if (S.sel.size && S.sel.size < 60) { for (const en of selEnts()) { if (layerOf(en).lock) continue; for (const g of grips(en)) { const s = W2S(g.p); if (Math.abs(s.x - e.offsetX) < 8 && Math.abs(s.y - e.offsetY) < 8) { commit(); if (g.ins) { g.set(g.p); dirty(en); const gg = grips(en).find(x => !x.ins && dist(x.p, g.p) < 1e-9); S.drag = { grip: gg, ent: en }; } else S.drag = { grip: g, ent: en }; return; } } } }
+    const hit = pick(e.offsetX, e.offsetY);
+    if (hit) { if (e.shiftKey || e.ctrlKey) { S.sel.has(hit.id) ? S.sel.delete(hit.id) : S.sel.add(hit.id); } else if (!S.sel.has(hit.id)) { S.sel.clear(); S.sel.add(hit.id); }
+      S.drag = { moveSel: true, start: S2W(e.offsetX, e.offsetY), moved: false }; renderSide(); draw(); return; }
+    if (!e.shiftKey) S.sel.clear(); S.box = { x0: e.offsetX, y0: e.offsetY, x1: e.offsetX, y1: e.offsetY }; renderSide(); draw();
+  }
+});
+cv.addEventListener("pointermove", e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], m = mul(add(a, b), 0.5);
+    V.z = Math.max(0.01, Math.min(1e5, pinch.z * dist(a, b) / pinch.d));
+    if (!S.compass) { const da = (Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang) / D2R; if (Math.abs(da) > 8 || pinch.rot) { pinch.rot = true; V.r = pinch.r + da; } }
+    const w2 = S2W(m.x, m.y); V.x += pinch.w.x - w2.x; V.y += pinch.w.y - w2.y; draw(); return; }
+  if (S.drag?.pan) { const dx = e.offsetX - S.drag.sx, dy = e.offsetY - S.drag.sy, r = RR(), c = Math.cos(r), s = Math.sin(r);
+    V.x = S.drag.v.x - (dx * c + dy * s) / V.z; V.y = S.drag.v.y - (dx * s - dy * c) / V.z; draw(); return; }
+  const base = S.drag?.grip ? null : S.pts[S.pts.length - 1];
+  const sn = findSnap(e.offsetX, e.offsetY, base);
+  S.cur = sn.p; S.snap = sn.k ? sn : null; S.rawCur = S2W(e.offsetX, e.offsetY);
+  if (S.tool === "door" || S.tool === "window") S.snap = null;
+  const w = S2W(e.offsetX, e.offsetY); $("#coord").textContent = `x ${S.cur.x.toFixed(2)}  y ${S.cur.y.toFixed(2)}`;
+  if (S.drag?.grip) { S.drag.grip.set(cp(S.cur)); dirty(S.drag.ent); S.drag.grip.p = S.cur; draw(); return; }
+  if (S.drag?.moveSel) { const d0 = S.down; if (!S.drag.moved && Math.hypot(e.offsetX - d0.x, e.offsetY - d0.y) < 6) return;
+    if (!S.drag.moved) { commit(); S.drag.moved = true; S.drag.last = S.drag.start; if (selEnts().some(x => layerOf(x).lock)) { S.drag = null; return; } }
+    const d = sub(w, S.drag.last); S.drag.last = w; selEnts().forEach(x => xMove(x, d)); draw(); return; }
+  if (S.box) { S.box.x1 = e.offsetX; S.box.y1 = e.offsetY; draw(); return; }
+  if (S.tool === "select" && e.pointerType === "mouse") { const h = pick(e.offsetX, e.offsetY); const id = h ? h.id : null; if (id !== S.hover) { S.hover = id; } }
+  draw();
+});
+cv.addEventListener("pointerup", e => {
+  ptrs.delete(e.pointerId); if (pinch) { if (ptrs.size < 2) pinch = null; S.down = null; return; }
+  if (S.drag?.pan) { S.drag = null; return; }
+  if (S.drag?.grip) { S.drag = null; changed(); return; }
+  if (S.drag?.moveSel) { const m = S.drag.moved; S.drag = null; if (m) changed(); return; }
+  if (S.box) { boxSelect(S.box); S.box = null; renderSide(); draw(); return; }
+  if (e.button === 2) return;
+  if (S.down && S.tool !== "select") { const sn = findSnap(e.offsetX, e.offsetY, S.pts[S.pts.length - 1]); S.rawCur = S2W(e.offsetX, e.offsetY); clickPoint(sn.p); }
+  S.down = null;
+});
+cv.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); pinch = null; S.drag = null; S.box = null; draw(); });
+cv.addEventListener("pointerleave", () => { S.cur = null; S.snap = null; draw(); });
+cv.addEventListener("contextmenu", e => { e.preventDefault(); enterKey(); });
+cv.addEventListener("dblclick", () => { if (S.tool === "select") { const s = S.down; const e1 = selEnts()[0]; if (e1 && e1.t === "text") askText(null, e1); } });
+cv.addEventListener("wheel", e => { e.preventDefault(); const w = S2W(e.offsetX, e.offsetY); const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+  V.z = Math.max(0.01, Math.min(1e5, V.z * k)); const w2 = S2W(e.offsetX, e.offsetY); V.x += w.x - w2.x; V.y += w.y - w2.y; draw(); clearTimeout(saveT); saveT = setTimeout(save, 1500); }, { passive: false });
+function boxSelect(b) { const cross = b.x1 < b.x0, x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+  if (x1 - x0 < 3 && y1 - y0 < 3) return;
+  const inR = s => s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1;
+  const corners = [pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)];
+  for (const e of P.ents) { const L = layerOf(e); if (!L.vis || L.lock) continue; const g = geom(e).map(pl => pl.map(W2S)); let ok;
+    if (!cross) ok = g.every(pl => pl.every(inR));
+    else { ok = g.some(pl => pl.some(inR)); if (!ok) ok = g.some(pl => pl.some((p, i) => i && corners.some((c, j) => segX(pl[i - 1], p, c, corners[(j + 1) % 4])))); if (!ok && (e.t === "img" || e.t === "text")) ok = inPoly(corners[0], g[0]); }
+    if (ok) S.sel.add(e.id); } }
+
+/* ---------------- teclado ---------------- */
+function enterKey() {
+  if (S.tool === "pl" || S.tool === "wall" || S.tool === "roof") return finishPoly(false);
+  if (S.tool === "copy") return setTool("select");
+  if (S.pts.length || (S.tool !== "select")) { if (S.pts.length) { S.pts = []; hint(); draw(); } else setTool("select"); }
+}
+const KEYS = { q: "door", j: "window", y: "roof", v: "select", l: "line", p: "pl", w: "wall", r: "rect", c: "circ", a: "arc", d: "dim", t: "text", m: "move", k: "copy", g: "rotate", e: "mirror", o: "offset", n: "measure", s: "calib", b: "north" };
+addEventListener("keydown", e => {
+  if (e.key === " " && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") { space = true; cv.style.cursor = "grab"; e.preventDefault(); return; }
+  if ($("#dlg").open) return;
+  if (e.key === "F3") { e.preventDefault(); return tog("osnap"); } if (e.key === "F8") { e.preventDefault(); return tog("ortho"); } if (e.key === "F9") { e.preventDefault(); return tog("gsnap"); }
+  const inCmd = document.activeElement === $("#cmd"), inField = !inCmd && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (inField) return;
+  if (inCmd) { if (e.key === "Enter") { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; if (!v.trim()) { $("#cmd").blur(); enterKey(); } else if (!typed(v)) { const t = KEYS[v.trim().toLowerCase()]; if (t) setTool(t); else toast("Não entendi a medida. Ex.: 3.5   3.5<90   @2,1   (retângulo: 4x3)"); } if (S.tool !== "offset") $("#cmd").blur(); }
+    else if (e.key === "Escape") { $("#cmd").value = ""; $("#cmd").blur(); setTool(S.tool === "select" ? "select" : S.pts.length ? S.tool : "select"); }
+    return; }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) { const k = e.key.toLowerCase();
+    if (k === "z") { e.preventDefault(); e.shiftKey ? redoF() : undo(); } else if (k === "y") { e.preventDefault(); redoF(); }
+    else if (k === "c") { S.clip = selEnts().map(clone); if (S.clip.length) toast(`${S.clip.length} objeto(s) copiado(s)`); }
+    else if (k === "v") { if (!S.clip.length) return; e.preventDefault(); commit(); const c = S.cur || pt(V.x, V.y); const b = bbAll(S.clip); const d = sub(c, pt(b.x0, b.y0)); S.sel.clear();
+      for (const o of S.clip) { const n = clone(o); n.id = newId(); xMove(n, d); P.ents.push(n); S.sel.add(n.id); } changed(); }
+    else if (k === "a") { e.preventDefault(); P.ents.forEach(x => { const L = layerOf(x); if (L.vis && !L.lock) S.sel.add(x.id); }); renderSide(); draw(); }
+    else if (k === "s") { e.preventDefault(); save(); toast("Salvo no navegador"); }
+    return; }
+  if (e.key === "Escape") { if (S.pts.length || S.tool !== "select") setTool("select"); else { S.sel.clear(); renderSide(); draw(); } return; }
+  if (e.key === "Enter") { enterKey(); return; }
+  if (e.key === "Delete" || e.key === "Backspace") { if (S.sel.size) { commit(); P.ents = P.ents.filter(x => !S.sel.has(x.id)); S.sel.clear(); changed(); } return; }
+  if (e.key === "z" || e.key === "Z") { if (!S.pts.length) { fitAll(); return; } }
+  if (/^[\d.,@<\-]$/.test(e.key) && (S.pts.length || ["offset", "rotate", "rect", "line", "pl", "wall", "circ", "door", "window"].includes(S.tool))) { $("#cmd").focus(); return; }
+  const t = KEYS[e.key.toLowerCase()]; if (t && !e.altKey) setTool(t);
+});
+addEventListener("keyup", e => { if (e.key === " ") { space = false; cv.style.cursor = "crosshair"; } });
+function tog(k) { S[k] = !S[k]; $("#tSnap").classList.toggle("on", S.osnap); $("#tOrtho").classList.toggle("on", S.ortho); $("#tGrid").classList.toggle("on", S.gsnap);
+  toast({ osnap: "Encaixe", ortho: "Orto", gsnap: "Grade" }[k] + (S[k] ? " ligado" : " desligado")); }
+$("#tSnap").onclick = () => tog("osnap"); $("#tOrtho").onclick = () => tog("ortho"); $("#tGrid").onclick = () => tog("gsnap");
+
+/* ---------------- vista ---------------- */
+function bbAll(list) { const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }; for (const e of list) { dirty(e); const q = bbox(e); b.x0 = Math.min(b.x0, q.x0); b.y0 = Math.min(b.y0, q.y0); b.x1 = Math.max(b.x1, q.x1); b.y1 = Math.max(b.y1, q.y1); } return b; }
+function fitAll() { const list = P.ents.filter(e => layerOf(e).vis); if (!list.length) { V.x = 0; V.y = 0; V.z = 40; draw(); return; }
+  const b = bbAll(list); const r = RR(), c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)); const w = (b.x1 - b.x0) || 1, h = (b.y1 - b.y0) || 1;
+  const W = w * c + h * s, H = w * s + h * c; V.z = Math.min(cw / W, ch / H) * 0.9; V.x = (b.x0 + b.x1) / 2; V.y = (b.y0 + b.y1) / 2; draw(); }
+function zoomBy(k) { V.z *= k; draw(); }
+$("#bZin").onclick = () => zoomBy(1.4); $("#bZout").onclick = () => zoomBy(1 / 1.4); $("#bFit").onclick = fitAll;
+$("#bRotL").onclick = () => { stopCompass(); V.r = Math.round((V.r - 15) / 15) * 15; draw(); };
+$("#bRotR").onclick = () => { stopCompass(); V.r = Math.round((V.r + 15) / 15) * 15; draw(); };
+$("#bRot0").onclick = () => { stopCompass(); V.r = 0; draw(); };
+function updNorth() { const a = (P.set.north || 0) + V.r; $("#nArrow").setAttribute("transform", `rotate(${a})`); $("#nTxt").textContent = S.compass ? (S.heading == null ? "…" : Math.round(S.heading) + "°") : V.r ? Math.round(((V.r % 360) + 360) % 360) + "°" : "N"; $("#north").classList.toggle("live", S.compass); }
+
+/* ---------------- bússola (gira a tela para o desenho ficar alinhado com o real) ---------------- */
+const C = { abs: false, on: false };
+function headingFrom(e) {
+  if (typeof e.webkitCompassHeading === "number") return e.webkitCompassHeading;
+  if (e.alpha == null) return null; return (360 - e.alpha) % 360; // topo do aparelho (celular deitado ou em pé)
+}
+function onOrient(e) {
+  if (!S.compass) return;
+  if (e.type === "deviceorientation" && C.abs) return;
+  if (e.type === "deviceorientationabsolute") C.abs = true; else if (!e.absolute && typeof e.webkitCompassHeading !== "number") return;
+  let h = headingFrom(e); if (h == null || isNaN(h)) return;
+  const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0; h = (h + so) % 360;
+  S.heading = S.heading == null ? h : (S.heading + ((((h - S.heading) % 360) + 540) % 360 - 180) * 0.3 + 360) % 360;
+  V.r = -S.heading - (P.set.north || 0); draw();
+}
+function startCompass() {
+  if (!C.on) { C.on = true; addEventListener("deviceorientationabsolute", onOrient); addEventListener("deviceorientation", onOrient); }
+  try { if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") DeviceOrientationEvent.requestPermission().catch(() => {}); } catch {}
+  S.compass = true; S.heading = null; toast("Bússola ligada: a planta gira com o celular. Toque de novo para desligar." + (P.set.north ? "" : " Dica: indique o norte da planta (B)."), 4500);
+  setTimeout(() => { if (S.compass && S.heading == null) { toast("Este aparelho não mandou dados da bússola. No computador use os botões de giro."); stopCompass(); } }, 3500);
+  draw();
+}
+function stopCompass() { S.compass = false; S.heading = null; updNorth(); }
+$("#north").onclick = () => S.compass ? (stopCompass(), toast("Bússola desligada")) : startCompass();
+
+/* ---------------- painel lateral ---------------- */
+function renderSide() { renderLayers(); renderProps(); $("#bUndo").disabled = !hist.length; $("#bRedo").disabled = !redo.length; }
+function renderLayers() {
+  $("#lays").innerHTML = P.layers.map(l => `<div class="lay ${l.id === P.cur ? "cur" : ""}" data-id="${l.id}">
+    <input type="radio" name="curL" ${l.id === P.cur ? "checked" : ""} title="Camada atual" aria-label="Usar camada ${esc(l.name)}">
+    <input type="color" value="${l.color}" title="Cor">
+    <input type="text" value="${esc(l.name)}" aria-label="Nome da camada">
+    <button data-a="vis" class="${l.vis ? "" : "off"}" title="Mostrar/esconder">👁</button>
+    <button data-a="lock" class="${l.lock ? "" : "off"}" title="Travar">🔒</button>
+    <button data-a="more" title="Mais">⋯</button></div>`).join("");
+}
+$("#lays").addEventListener("change", e => { const row = e.target.closest(".lay"); if (!row) return; const l = P.layers.find(x => x.id === row.dataset.id);
+  if (e.target.type === "radio") { P.cur = l.id; } else if (e.target.type === "color") { commit(); l.color = e.target.value; } else if (e.target.type === "text") { commit(); l.name = e.target.value || l.name; } changed(); });
+$("#lays").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const row = b.closest(".lay"), l = P.layers.find(x => x.id === row.dataset.id);
+  if (b.dataset.a === "vis") { l.vis = !l.vis; changed(); }
+  else if (b.dataset.a === "lock") { l.lock = !l.lock; changed(); }
+  else if (b.dataset.a === "more") menu(b, [
+    ["Linha: contínua", () => { commit(); l.lt = "cont"; changed(); }], ["Linha: tracejada", () => { commit(); l.lt = "dash"; changed(); }], ["Linha: traço-ponto", () => { commit(); l.lt = "dot"; changed(); }],
+    ...[0.13, 0.18, 0.25, 0.35, 0.5, 0.7].map(w => [`Espessura ${String(w).replace(".", ",")} mm${l.lw === w ? " ✓" : ""}`, () => { commit(); l.lw = w; changed(); }]),
+    ["Selecionar tudo desta camada", () => { S.sel = new Set(P.ents.filter(x => x.layer === l.id).map(x => x.id)); renderSide(); draw(); }],
+    ["Apagar camada (e o que tem nela)", () => { if (P.layers.length < 2) return toast("Precisa ficar ao menos uma camada"); confirmD(`Apagar a camada "${l.name}" e ${P.ents.filter(x => x.layer === l.id).length} objeto(s)?`, () => { commit(); P.ents = P.ents.filter(x => x.layer !== l.id); P.layers = P.layers.filter(x => x !== l); if (P.cur === l.id) P.cur = P.layers[0].id; changed(); }); }]]);
+});
+$("#bAddLay").onclick = () => { commit(); const id = "L" + Date.now().toString(36); P.layers.push({ id, name: "Camada " + P.layers.length, color: "#" + Math.floor(0x666666 + Math.random() * 0x999999).toString(16).slice(0, 6).padEnd(6, "0"), vis: true, lock: false, lt: "cont", lw: 0.25 }); P.cur = id; changed(); };
+function renderProps() {
+  const sel = selEnts(), el = $("#props");
+  if (!sel.length) { el.innerHTML = `<div class="info">Nada selecionado. ${P.ents.length} objeto(s) no desenho.</div>`; return; }
+  const one = sel.length === 1 ? sel[0] : null, same = k => sel.every(e => e[k] === sel[0][k]) ? sel[0][k] : "";
+  const names = { line: "Linha", pl: "Polilinha", wall: "Parede", circ: "Círculo", arc: "Arco", dim: "Cota", text: "Texto", img: "Imagem de fundo", roof: "Telhado", open: "Esquadria" };
+  if (one && one.t === "open") names.open = one.kind === "door" ? "Porta " + (CODES[one.id] || "") : "Janela " + (CODES[one.id] || "");
+  let h = `<div class="info"><b>${one ? names[one.t] : sel.length + " objetos"}</b></div>
+  <div class="row"><label for="pLay">Camada</label><select id="pLay">${sel.every(e => e.layer === sel[0].layer) ? "" : '<option value="">(várias)</option>'}${P.layers.map(l => `<option value="${l.id}" ${same("layer") === l.id ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>`;
+  if (!sel.every(e => e.t === "img")) h += `<div class="row"><label for="pCol">Cor</label><div style="display:flex;gap:6px;align-items:center"><input type="color" id="pCol" value="${same("color") || colorOf(sel[0])}"><button id="pColL" title="Usar a cor da camada">da camada</button></div></div>
+  <div class="row"><label for="pLw">Espessura</label><select id="pLw"><option value="">da camada</option>${[0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1].map(w => `<option value="${w}" ${same("lw") === w ? "selected" : ""}>${String(w).replace(".", ",")} mm</option>`).join("")}</select></div>
+  <div class="row"><label for="pLt">Tipo</label><select id="pLt"><option value="">da camada</option><option value="cont" ${same("lt") === "cont" ? "selected" : ""}>contínua</option><option value="dash" ${same("lt") === "dash" ? "selected" : ""}>tracejada</option><option value="dot" ${same("lt") === "dot" ? "selected" : ""}>traço-ponto</option></select></div>`;
+  if (one) {
+    if (one.t === "line") h += `<div class="info">Comprimento <b>${fmtM(dist(one.a, one.b))}</b> · ângulo <b>${(((Math.atan2(one.b.y - one.a.y, one.b.x - one.a.x) / D2R) + 360) % 360).toFixed(1)}°</b></div><div class="row"><label for="pLen">Comprimento</label><input id="pLen" type="number" step="0.01" value="${dist(one.a, one.b).toFixed(3)}"></div>`;
+    if (one.t === "pl" || one.t === "wall") { h += `<div class="info">Comprimento <b>${fmtM(polyLen(one.pts, one.closed))}</b>${one.closed ? ` · área <b>${polyArea(one.pts).toFixed(2).replace(".", ",")} m²</b>` : ""} · ${one.pts.length} vértices</div>
+      <div class="row"><label for="pClosed">Fechada</label><input type="checkbox" id="pClosed" ${one.closed ? "checked" : ""}></div>`;
+      if (one.t === "wall") h += `<div class="row"><label for="pW">Espessura (m)</label><input id="pW" type="number" step="0.01" value="${one.w}"></div>
+        <div class="row"><label for="pWh">Altura (m)</label><input id="pWh" type="number" step="0.05" placeholder="${P.set.pd}" value="${one.hgt ?? ""}"></div>
+        <div class="row"><label for="pWm">Acabamento</label><input id="pWm" list="wallMats" placeholder="ex.: reboco pintado branco" value="${esc(one.mat || "")}"></div>`;
+      if (one.t === "pl" && one.closed) h += `<div class="row"><label for="pRoom">Ambiente</label><input id="pRoom" placeholder="ex.: Sala" value="${esc(one.room || "")}"></div>
+        <div class="row"><label for="pFloor">Piso</label><input id="pFloor" list="floorMats" placeholder="ex.: porcelanato" value="${esc(one.floor || "")}"></div>`; }
+    if (one.t === "open") { const types = one.kind === "door" ? DOORS : WINDOWS;
+      h += `<div class="row"><label for="pOt">Tipo</label>${optSel("pOt", types, one.type)}</div>
+      <div class="row"><label for="pOw">Largura (m)</label><input id="pOw" type="number" step="0.05" value="${one.w}"></div>
+      <div class="row"><label for="pOh">Altura (m)</label><input id="pOh" type="number" step="0.05" value="${one.h ?? ""}"></div>
+      ${one.kind === "window" ? `<div class="row"><label for="pOs">Peitoril (m)</label><input id="pOs" type="number" step="0.05" value="${one.sill ?? ""}"></div>` : ""}
+      <div class="row"><label for="pOm">Material</label>${optSel("pOm", matOpts(one.kind, one.mat), one.mat)}</div>
+      <div class="row"><label for="pOc">Código</label><input id="pOc" placeholder="${esc(codesMap()[one.id] || "")} (automático)" value="${esc(one.code || "")}"></div>
+      <div class="row"><label for="pOn">Obs.</label><input id="pOn" placeholder="ex.: vidro fumê, puxador preto" value="${esc(one.note || "")}"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="pOflip">Abrir para o outro lado</button>${one.kind === "door" ? '<button id="pOhand">Trocar a dobradiça</button>' : ""}</div>`; }
+    if (one.t === "roof") h += `<div class="row"><label for="pRt">Tipo</label>${optSel("pRt", ROOFS, one.type)}</div>
+      <div class="row"><label for="pRs">Inclinação (%)</label><input id="pRs" type="number" step="1" value="${one.slope ?? 30}"></div>
+      <div class="row"><label for="pRe">Beiral (m)</label><input id="pRe" type="number" step="0.05" value="${one.eave ?? 0.6}"></div>
+      <div class="row"><label for="pRm">Telha</label>${optSel("pRm", matOpts("roof", one.mat), one.mat)}</div>
+      <div class="info">Área em planta <b>${polyArea(one.pts).toFixed(2).replace(".", ",")} m²</b> · inclinada ≈ <b>${(polyArea(one.pts) * Math.sqrt(1 + ((one.slope ?? 30) / 100) ** 2)).toFixed(2).replace(".", ",")} m²</b></div>
+      <button id="pRr">Girar a cumeeira 90°</button>`;
+    if (one.t === "circ") h += `<div class="row"><label for="pR">Raio (m)</label><input id="pR" type="number" step="0.01" value="${one.r.toFixed(3)}"></div><div class="info">Diâmetro <b>${fmtM(one.r * 2)}</b> · área <b>${(Math.PI * one.r * one.r).toFixed(2).replace(".", ",")} m²</b></div>`;
+    if (one.t === "arc") h += `<div class="row"><label for="pR">Raio (m)</label><input id="pR" type="number" step="0.01" value="${one.r.toFixed(3)}"></div><div class="info">Comprimento <b>${fmtM(one.r * angN(one.a1 - one.a0))}</b></div>`;
+    if ((one.t === "pl" && one.closed) || one.t === "circ") h += `<div class="row"><label for="pFill">Preencher</label><div style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pFillOn" ${one.fill ? "checked" : ""}><input type="color" id="pFill" value="${one.fill || "#4fd1c5"}"></div></div>`;
+    if (one.t === "text") h += `<div class="row"><label for="pTxt">Texto</label><textarea id="pTxt" rows="2">${esc(one.s)}</textarea></div><div class="row"><label for="pTh">Altura (m)</label><input id="pTh" type="number" step="0.01" value="${one.h}"></div><div class="row"><label for="pRot">Ângulo (°)</label><input id="pRot" type="number" step="1" value="${Math.round((one.rot || 0) / D2R * 10) / 10}"></div>`;
+    if (one.t === "dim") h += `<div class="info">Medida <b>${fmtM(dist(one.a, one.b))}</b></div><div class="row"><label for="pDt">Texto</label><input id="pDt" placeholder="automático" value="${esc(one.txt || "")}"></div>`;
+    if (one.t === "img") h += `<div class="row"><label for="pOp">Opacidade</label><input id="pOp" type="range" min="0.1" max="1" step="0.05" value="${one.op ?? 0.6}"></div>
+      <div class="row"><label for="pInv">Inverter na tela escura</label><input type="checkbox" id="pInv" ${one.inv !== false ? "checked" : ""}></div>
+      <div class="info">Tamanho ${fmtM(one.w)} × ${fmtM(one.h)}. Para acertar a escala use a ferramenta <b>Escalar por medida (S)</b> com a imagem selecionada. Trave a camada para não mexer sem querer.</div>`;
+  }
+  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button id="pDel">Apagar</button><button id="pFront" title="Trazer para frente">Frente</button><button id="pBack" title="Mandar para trás">Trás</button></div>`;
+  el.innerHTML = h;
+  const on = (id, ev, fn) => { const x = el.querySelector("#" + id); if (x) x.addEventListener(ev, fn); };
+  const app = fn => { commit(); sel.forEach(e => { fn(e); dirty(e); }); changed(); };
+  on("pLay", "change", e => e.target.value && app(x => x.layer = e.target.value));
+  on("pCol", "change", e => app(x => x.color = e.target.value)); on("pColL", "click", () => app(x => delete x.color));
+  on("pLw", "change", e => app(x => e.target.value ? x.lw = +e.target.value : delete x.lw));
+  on("pLt", "change", e => app(x => e.target.value ? x.lt = e.target.value : delete x.lt));
+  on("pLen", "change", e => { const v = parseNum(e.target.value); if (v > 0) app(x => { x.b = add(x.a, mul(nrm(sub(x.b, x.a)), v)); }); });
+  on("pClosed", "change", e => app(x => x.closed = e.target.checked && x.pts.length > 2));
+  on("pW", "change", e => { const v = parseNum(e.target.value); if (v > 0) { P.set.wall = v; renderSettings(); app(x => x.w = v); } });
+  on("pR", "change", e => { const v = parseNum(e.target.value); if (v > 0) app(x => x.r = v); });
+  const numOr = (v, fn) => { const n = parseNum(v); if (n > 0) fn(n); };
+  on("pWh", "change", e => app(x => { const n = parseNum(e.target.value); n > 0 ? x.hgt = n : delete x.hgt; }));
+  on("pWm", "change", e => app(x => e.target.value ? x.mat = e.target.value : delete x.mat));
+  on("pRoom", "change", e => app(x => e.target.value ? x.room = e.target.value : delete x.room));
+  on("pFloor", "change", e => app(x => e.target.value ? x.floor = e.target.value : delete x.floor));
+  on("pOt", "change", e => app(x => x.type = e.target.value));
+  on("pOw", "change", e => numOr(e.target.value, n => app(x => x.w = n)));
+  on("pOh", "change", e => numOr(e.target.value, n => app(x => x.h = n)));
+  on("pOs", "change", e => { const n = parseNum(e.target.value); if (n >= 0) app(x => x.sill = n); });
+  on("pOm", "change", e => app(x => x.mat = e.target.value));
+  on("pOc", "change", e => app(x => e.target.value ? x.code = e.target.value : delete x.code));
+  on("pOn", "change", e => app(x => e.target.value ? x.note = e.target.value : delete x.note));
+  on("pOflip", "click", () => app(x => x.s = -(x.s || 1)));
+  on("pOhand", "click", () => app(x => x.m = -(x.m || 1)));
+  on("pRt", "change", e => app(x => x.type = e.target.value));
+  on("pRs", "change", e => { const n = parseNum(e.target.value); if (n >= 0) app(x => x.slope = n); });
+  on("pRe", "change", e => { const n = parseNum(e.target.value); if (n >= 0) app(x => x.eave = n); });
+  on("pRm", "change", e => app(x => x.mat = e.target.value));
+  on("pRr", "click", () => app(x => x.ra = (x.ra || 0) + Math.PI / 2));
+  on("pFillOn", "change", e => app(x => e.target.checked ? x.fill = el.querySelector("#pFill").value : delete x.fill));
+  on("pFill", "change", e => app(x => x.fill = e.target.value));
+  on("pTxt", "change", e => app(x => x.s = e.target.value || " "));
+  on("pTh", "change", e => { const v = parseNum(e.target.value); if (v > 0) app(x => x.h = v); });
+  on("pRot", "change", e => app(x => x.rot = parseNum(e.target.value) * D2R || 0));
+  on("pDt", "change", e => app(x => e.target.value ? x.txt = e.target.value : delete x.txt));
+  on("pOp", "input", e => { sel[0].op = +e.target.value; draw(); }); on("pOp", "change", () => changed());
+  on("pInv", "change", e => app(x => x.inv = e.target.checked));
+  on("pDel", "click", () => { commit(); P.ents = P.ents.filter(x => !S.sel.has(x.id)); S.sel.clear(); changed(); });
+  on("pFront", "click", () => { commit(); P.ents = [...P.ents.filter(x => !S.sel.has(x.id)), ...sel]; changed(); });
+  on("pBack", "click", () => { commit(); P.ents = [...sel, ...P.ents.filter(x => !S.sel.has(x.id))]; changed(); });
+}
+function renderSettings() { $("#sTxt").value = P.set.txtH; $("#sDim").value = P.set.dim; $("#sGrid").value = P.set.grid; $("#sWall").value = P.set.wall; $("#sNorth").value = P.set.north || 0; $("#sBg").value = P.set.bg; $("#sPd").value = P.set.pd; $("#sLbl").checked = P.set.lbl !== false; }
+$("#sLbl").onchange = e => { P.set.lbl = e.target.checked; dirtyAll(); changed(); };
+for (const [id, k, num] of [["sTxt", "txtH", 1], ["sDim", "dim", 0], ["sGrid", "grid", 1], ["sWall", "wall", 1], ["sNorth", "north", 1], ["sBg", "bg", 0], ["sPd", "pd", 1]])
+  $("#" + id).addEventListener("change", e => { const v = num ? parseNum(e.target.value) : e.target.value; if (num && (isNaN(v) || (k !== "north" && v <= 0))) return renderSettings(); P.set[k] = v; dirtyAll(); changed(); });
+$("#pname").addEventListener("change", save);
+$("#sideBtn").onclick = () => $("#side").classList.toggle("hide");
+if (innerWidth <= 820) $("#side").classList.add("hide");
+
+/* ---------------- diálogos ---------------- */
+const dlg = $("#dlg");
+function openDlg(html, onOk) { dlg.innerHTML = html; dlg.showModal(); const f = dlg.querySelector("[autofocus]"); if (f) { f.focus(); f.select && f.select(); }
+  dlg.querySelectorAll("[data-x]").forEach(b => b.onclick = () => dlg.close());
+  const ok = dlg.querySelector(".pri"); if (ok && onOk) ok.onclick = () => { if (onOk() !== false) dlg.close(); };
+  dlg.onkeydown = e => { if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && ok) { e.preventDefault(); ok.click(); } }; }
+function confirmD(msg, fn) { openDlg(`<h2>Confirmar</h2><p>${esc(msg)}</p><div class="acts"><button data-x>Cancelar</button><button class="pri">Sim</button></div>`, fn); }
+function askText(p, ent) {
+  openDlg(`<h2>${ent ? "Editar texto" : "Texto"}</h2><textarea id="dT" rows="3" style="width:100%" autofocus>${ent ? esc(ent.s) : ""}</textarea>
+  <div class="row"><label for="dH">Altura (m)</label><input id="dH" type="number" step="0.01" value="${ent ? ent.h : P.set.txtH}"></div>
+  <div class="row"><label for="dR">Ângulo (°)</label><input id="dR" type="number" step="1" value="${ent ? Math.round((ent.rot || 0) / D2R) : 0}"></div>
+  <div class="info">Shift+Enter quebra linha.</div><div class="acts"><button data-x>Cancelar</button><button class="pri">OK</button></div>`, () => {
+    const s = $("#dT").value; if (!s.trim()) return; commit();
+    const h = parseNum($("#dH").value) || P.set.txtH, rot = (parseNum($("#dR").value) || 0) * D2R;
+    if (ent) { ent.s = s; ent.h = h; ent.rot = rot; dirty(ent); } else addEnt({ t: "text", p: cp(p), s, h, rot, layer: layFor("text") });
+    changed(); });
+  $("#dT").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); dlg.querySelector(".pri").click(); } };
+}
+function askCalib(a, d) {
+  const n = S.sel.size;
+  openDlg(`<h2>Escalar por medida conhecida</h2><p class="info">A distância clicada mede <b>${fmtM(d)}</b> no desenho. Qual é a medida real?</p>
+  <div class="row"><label for="dC">Medida real (m)</label><input id="dC" type="number" step="0.01" autofocus value="${d.toFixed(3)}"></div>
+  <p class="info">Vai escalar ${n ? n + " objeto(s) selecionado(s)" : "o desenho inteiro"} a partir do 1º ponto.</p>
+  <div class="acts"><button data-x>Cancelar</button><button class="pri">Escalar</button></div>`, () => {
+    const r = parseNum($("#dC").value); if (!(r > 0)) return false; const k = r / d; commit();
+    for (const e of (n ? selEnts() : P.ents)) xScale(e, a, k); changed(); toast(`Escala aplicada (×${k.toFixed(4)})`); setTool("select"); });
+}
+function menu(anchor, items) {
+  document.querySelectorAll(".menu").forEach(m => m.remove());
+  const m = document.createElement("div"); m.className = "menu"; const r = anchor.getBoundingClientRect();
+  items.forEach(([t, fn]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => { m.remove(); fn(); }; m.appendChild(b); });
+  document.body.appendChild(m); const mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(6, Math.min(innerWidth - mw - 6, r.left)) + "px"; m.style.top = (r.bottom + mh + 6 > innerHeight ? Math.max(6, r.top - mh - 4) : r.bottom + 4) + "px";
+  setTimeout(() => addEventListener("pointerdown", function cl(e) { if (!m.contains(e.target)) { m.remove(); removeEventListener("pointerdown", cl); } }), 0);
+}
+let toastT = 0; function toast(s, ms = 2600) { const t = $("#toast"); t.textContent = s; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms); }
+
+/* ---------------- projetos ---------------- */
+$("#bProj").onclick = async () => {
+  let list = []; try { list = (await listProj()).sort((a, b) => b.updated - a.updated); } catch {}
+  openDlg(`<h2>Meus projetos</h2><div class="plist">${list.map(p => `<div class="pitem ${p.id === P.id ? "cur" : ""}" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><small>${new Date(p.updated).toLocaleString("pt-BR")} · ${p.ents.length} objetos</small></div><button data-a="open">Abrir</button><button data-a="more">⋯</button></div>`).join("") || '<div class="info">Nenhum projeto salvo ainda.</div>'}</div>
+  <p class="info">Os projetos ficam guardados neste navegador. Para ter cópia de segurança, use Exportar → Arquivo do projeto (.json).</p>
+  <div class="acts"><button data-x>Fechar</button><button class="pri" id="dNew">+ Novo projeto</button></div>`);
+  $("#dNew").onclick = async () => { await save(); dlg.close(); loadProj(newProj()); P.name = "Projeto " + new Date().toLocaleDateString("pt-BR"); $("#pname").value = P.name; save(); };
+  dlg.querySelector(".plist").onclick = async e => { const b = e.target.closest("button"); if (!b) return; const id = b.closest(".pitem").dataset.id, p = list.find(x => x.id === id);
+    if (b.dataset.a === "open") { await save(); dlg.close(); loadProj(p); fitAll(); }
+    else menu(b, [["Duplicar", async () => { const c = clone(p); c.id = newProj().id; c.name = p.name + " (cópia)"; c.updated = Date.now(); await dbOp("readwrite", st => st.put(c)); dlg.close(); $("#bProj").click(); }],
+      ["Apagar", () => { dlg.close(); confirmD(`Apagar o projeto "${p.name}"? Não dá para desfazer.`, async () => { await dbOp("readwrite", st => st.delete(id)); if (id === P.id) { loadProj(newProj()); } toast("Projeto apagado"); }); }]]); };
+};
+
+/* ---------------- abrir arquivos ---------------- */
+$("#bOpen").onclick = () => $("#fOpen").click();
+$("#fOpen").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const txt = await f.text();
+  if (/\.dxf$/i.test(f.name) || /^\s*0\s*\r?\n\s*SECTION/.test(txt)) return askDxf(txt, f.name);
+  try { const o = JSON.parse(txt); if (!o.ents) throw 0; await save(); o.id = o.id || newProj().id; loadProj(o); fitAll(); save(); toast("Projeto aberto"); } catch { toast("Arquivo não reconhecido. Use .json deste app ou .dxf"); } };
+function askDxf(txt, name) {
+  openDlg(`<h2>Abrir DXF</h2><p class="info">${esc(name)}</p>
+  <div class="row"><label for="dU">Unidade do DXF</label><select id="dU"><option value="1">metros</option><option value="0.01">centímetros</option><option value="0.001">milímetros</option></select></div>
+  <div class="row"><label for="dWhere">Onde</label><select id="dWhere"><option value="here">neste projeto</option><option value="new">em projeto novo</option></select></div>
+  <p class="info">Lê linhas, polilinhas, círculos, arcos, elipses, textos, blocos e cotas. Hachuras ficam de fora.</p>
+  <div class="acts"><button data-x>Cancelar</button><button class="pri">Abrir</button></div>`, () => {
+    const k = +$("#dU").value, nw = $("#dWhere").value === "new";
+    setTimeout(async () => { try { if (nw) { await save(); loadProj(newProj()); P.name = name.replace(/\.dxf$/i, ""); $("#pname").value = P.name; }
+      commit(); const n = importDxf(txt, k); changed(); fitAll(); toast(`${n} objetos importados`); } catch (er) { console.error(er); toast("Não consegui ler este DXF: " + er.message, 5000); } }, 30);
+  });
+}
+function aciRGB(i) {
+  const base = { 1: "#ff0000", 2: "#ffff00", 3: "#00ff00", 4: "#00ffff", 5: "#0000ff", 6: "#ff00ff", 7: "#ffffff", 8: "#808080", 9: "#c0c0c0" };
+  if (base[i]) return base[i];
+  if (i >= 250) { const g = Math.round(51 + (i - 250) * 40.8); return "#" + [g, g, g].map(v => Math.min(255, v).toString(16).padStart(2, "0")).join(""); }
+  if (i < 10) return "#ffffff";
+  const hue = (Math.floor(i / 10) - 1) * 15, d = i % 10, v = [1, 1, .8, .8, .6, .6, .5, .5, .3, .3][d], s = d % 2 ? .5 : 1;
+  const f = n => { const k = (n + hue / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return "#" + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+}
+function rgbACI(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; let best = 7, bd = Infinity;
+  for (let i = 1; i < 256; i++) { const m = parseInt(aciRGB(i).slice(1), 16), d = (r - (m >> 16)) ** 2 + (g - ((m >> 8) & 255)) ** 2 + (b - (m & 255)) ** 2; if (d < bd) { bd = d; best = i; } } return best; }
+function importDxf(txt, k) {
+  const L = txt.split(/\r?\n/); const pairs = []; for (let i = 0; i + 1 < L.length; i += 2) pairs.push([parseInt(L[i]), L[i + 1].trim()]);
+  let i = 0; const blocks = {}, layerCol = {}, ents = [];
+  const readEnt = () => { const e = { type: pairs[i][1], g: [] }; i++; while (i < pairs.length && pairs[i][0] !== 0) { e.g.push(pairs[i]); i++; } return e; };
+  while (i < pairs.length) {
+    if (pairs[i][0] === 0 && pairs[i][1] === "SECTION") { const name = pairs[i + 1][1]; i += 2;
+      while (i < pairs.length && !(pairs[i][0] === 0 && pairs[i][1] === "ENDSEC")) {
+        if (pairs[i][0] !== 0) { i++; continue; }
+        const e = readEnt();
+        if (name === "TABLES" && e.type === "LAYER") { const nm = e.g.find(x => x[0] === 2); const c = e.g.find(x => x[0] === 62); if (nm) layerCol[nm[1]] = c ? Math.abs(+c[1]) : 7; }
+        else if (name === "BLOCKS" && e.type === "BLOCK") { const nm = (e.g.find(x => x[0] === 2) || [0, ""])[1]; const bx = +(e.g.find(x => x[0] === 10) || [0, 0])[1], by = +(e.g.find(x => x[0] === 20) || [0, 0])[1]; const list = [];
+          while (i < pairs.length && !(pairs[i][0] === 0 && pairs[i][1] === "ENDBLK")) { if (pairs[i][0] === 0) list.push(readEnt()); else i++; }
+          blocks[nm] = { base: pt(bx, by), list }; }
+        else if (name === "ENTITIES") ents.push(e);
+      } }
+    i++;
+  }
+  // camadas
+  const layMap = {};
+  const getLayer = nm => { nm = nm || "0"; if (layMap[nm]) return layMap[nm]; let l = P.layers.find(x => x.name === nm);
+    if (!l) { l = { id: "L" + Date.now().toString(36) + Object.keys(layMap).length, name: nm, color: aciRGB(layerCol[nm] || 7), vis: true, lock: false, lt: "cont", lw: 0.25 }; P.layers.push(l); }
+    return layMap[nm] = l.id; };
+  let count = 0;
+  const emit = (e, layer, color) => { e.id = newId(); e.layer = layer; if (color) e.color = color; P.ents.push(e); count++; };
+  function walk(list, T, inhLayer, depth) {
+    let j = 0;
+    while (j < list.length) {
+      const e = list[j]; j++;
+      const G = c => { const f = e.g.find(x => x[0] === c); return f ? f[1] : undefined; }, N = (c, d = 0) => { const v = G(c); return v === undefined ? d : parseFloat(v); };
+      let lay = G(8) || "0"; if (lay === "0" && inhLayer) lay = inhLayer; const layer = getLayer(lay);
+      const ci = G(62); const color = ci && +ci > 0 && +ci < 256 && +ci !== 7 ? aciRGB(+ci) : null;
+      const tp = (x, y) => T.p(pt(x, y));
+      if (e.type === "LINE") emit({ t: "line", a: tp(N(10), N(20)), b: tp(N(11), N(21)) }, layer, color);
+      else if (e.type === "LWPOLYLINE") { const ps = [], bl = []; for (const [c, v] of e.g) { if (c === 10) { ps.push([+v, 0]); bl.push(0); } else if (c === 20) ps[ps.length - 1][1] = +v; else if (c === 42) bl[bl.length - 1] = +v; }
+        const closed = (N(70) & 1) === 1; emit({ t: "pl", pts: bulge(ps, bl, closed).map(q => tp(q[0], q[1])), closed }, layer, color); }
+      else if (e.type === "POLYLINE") { const ps = [], bl = []; const closed = (N(70) & 1) === 1;
+        while (j < list.length && list[j].type === "VERTEX") { const v = list[j]; const g = c => +((v.g.find(x => x[0] === c) || [0, 0])[1]); ps.push([g(10), g(20)]); bl.push(g(42)); j++; }
+        if (j < list.length && list[j].type === "SEQEND") j++;
+        if (ps.length > 1) emit({ t: "pl", pts: bulge(ps, bl, closed).map(q => tp(q[0], q[1])), closed }, layer, color); }
+      else if (e.type === "CIRCLE") emit({ t: "circ", c: tp(N(10), N(20)), r: N(40) * T.s }, layer, color);
+      else if (e.type === "ARC") { let a0 = N(50) * D2R + T.r, a1 = N(51) * D2R + T.r; if (T.m) { const t0 = Math.PI - a1 + 2 * T.r, t1 = Math.PI - a0 + 2 * T.r; a0 = t0; a1 = t1; } emit({ t: "arc", c: tp(N(10), N(20)), r: N(40) * T.s, a0, a1 }, layer, color); }
+      else if (e.type === "ELLIPSE") { const c = pt(N(10), N(20)), mj = pt(N(11), N(21)), ra = N(40, 1); let t0 = N(41, 0), t1 = N(42, 2 * Math.PI); if (t1 <= t0) t1 += 2 * Math.PI;
+        const mn = mul(perp(mj), ra), ps = []; const n = 48; for (let q = 0; q <= n; q++) { const t = t0 + (t1 - t0) * q / n; ps.push(tp(c.x + mj.x * Math.cos(t) + mn.x * Math.sin(t), c.y + mj.y * Math.cos(t) + mn.y * Math.sin(t))); }
+        emit({ t: "pl", pts: ps, closed: false }, layer, color); }
+      else if (e.type === "SPLINE") { const ps = []; let fit = e.g.some(x => x[0] === 11); for (const [c, v] of e.g) { if (c === (fit ? 11 : 10)) ps.push([+v, 0]); else if (c === (fit ? 21 : 20)) ps[ps.length - 1][1] = +v; }
+        if (ps.length > 1) emit({ t: "pl", pts: ps.map(q => tp(q[0], q[1])), closed: false }, layer, color); }
+      else if (e.type === "TEXT" || e.type === "MTEXT" || e.type === "ATTRIB") { let s = e.type === "MTEXT" ? e.g.filter(x => x[0] === 3 || x[0] === 1).map(x => x[1]).join("") : (G(1) || "");
+        if (e.type === "MTEXT") s = s.replace(/\\P/g, "\n").replace(/\\[A-Za-z][^;]*;/g, "").replace(/[{}]/g, "").replace(/\\~/g, " ");
+        s = s.replace(/%%[cC]/g, "Ø").replace(/%%[dD]/g, "°").replace(/%%[pP]/g, "±"); if (!s.trim()) continue;
+        const useAl = e.type === "TEXT" && (N(72) || N(73)) && G(11) !== undefined; let h = N(40, 0.2) * T.s;
+        const rot = (e.type === "MTEXT" && G(11) !== undefined ? Math.atan2(N(21), N(11)) : N(50) * D2R) + T.r;
+        let p = useAl ? tp(N(11), N(21)) : tp(N(10), N(20));
+        if (e.type === "MTEXT") { const lines = s.split("\n").length; p = add(p, rotP(pt(0, -h), pt(0, 0), rot)); }
+        emit({ t: "text", p, s, h, rot }, layer, color); }
+      else if (e.type === "INSERT" || e.type === "DIMENSION") { const b = blocks[G(2)]; if (!b || depth > 8) continue;
+        const ins = pt(N(10), N(20)), sx = e.type === "DIMENSION" ? 1 : N(41, 1), sy = e.type === "DIMENSION" ? 1 : N(42, sx), rr = e.type === "DIMENSION" ? 0 : N(50) * D2R;
+        const base = e.type === "DIMENSION" ? pt(0, 0) : b.base, ox = e.type === "DIMENSION" ? pt(0, 0) : ins;
+        const cols = Math.max(1, N(70, 1)), rows = Math.max(1, N(71, 1)), cs = N(44), rs = N(45);
+        for (let cI = 0; cI < cols; cI++) for (let rI = 0; rI < rows; rI++) {
+          const off = rotP(pt(cI * cs, rI * rs), pt(0, 0), rr);
+          const T2 = { p: q => { const l = rotP(pt((q.x - base.x) * sx, (q.y - base.y) * sy), pt(0, 0), rr); return T.p(pt(l.x + ox.x + off.x, l.y + ox.y + off.y)); }, s: T.s * Math.abs(sx), r: T.r + rr, m: T.m !== (sx * sy < 0) };
+          walk(b.list, T2, lay === "0" ? inhLayer : lay, depth + 1); }
+      }
+    }
+  }
+  walk(ents, { p: q => pt(q.x * k, q.y * k), s: k, r: 0, m: false }, null, 0);
+  return count;
+}
+function bulge(ps, bl, closed) { const out = []; const n = ps.length;
+  for (let q = 0; q < n; q++) { out.push(ps[q]); const b = bl[q]; if (!b || (!closed && q === n - 1)) continue; const a = ps[q], c = ps[(q + 1) % n];
+    const th = 4 * Math.atan(b), d = Math.hypot(c[0] - a[0], c[1] - a[1]); if (d < 1e-12) continue; const r = d / (2 * Math.sin(th / 2));
+    const mid = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], u = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], h = r * Math.cos(th / 2);
+    const cen = [mid[0] - u[1] * h, mid[1] + u[0] * h]; const a0 = Math.atan2(a[1] - cen[1], a[0] - cen[0]); const seg = Math.max(4, Math.ceil(Math.abs(th) / (Math.PI / 16)));
+    for (let s = 1; s < seg; s++) { const t = a0 + th * s / seg; out.push([cen[0] + Math.abs(r) * Math.cos(t) * Math.sign(r) * Math.sign(r), cen[1] + Math.abs(r) * Math.sin(t)]); } }
+  return out; }
+
+/* ---------------- fundo: PDF ou imagem ---------------- */
+$("#bBg").onclick = () => $("#fBg").click();
+$("#fBg").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
+      if (!window.pdfjsLib) return toast("Leitor de PDF ainda carregando, tente de novo em instantes");
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "../pdf.worker.min.js";
+      const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+      const go = async (pg, sc) => { toast("Lendo o PDF…", 8000); const page = await doc.getPage(pg); const v1 = page.getViewport({ scale: 1 });
+        const k = Math.min(4, 5000 / Math.max(v1.width, v1.height)); const vp = page.getViewport({ scale: k }); const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+        const cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height); await page.render({ canvasContext: cx, viewport: vp }).promise;
+        const wm = v1.width / 72 * 0.0254 * sc, hm = v1.height / 72 * 0.0254 * sc; addImg(c.toDataURL("image/jpeg", 0.88), wm, hm); };
+      openDlg(`<h2>PDF de fundo</h2><div class="row"><label for="dPg">Página</label><input id="dPg" type="number" min="1" max="${doc.numPages}" value="1" autofocus></div>
+        <div class="row"><label for="dSc">Escala do PDF</label><select id="dSc">${[20, 25, 50, 75, 100, 125, 200, 250, 500, 1000].map(s => `<option value="${s}" ${s === 100 ? "selected" : ""}>1:${s}</option>`).join("")}</select></div>
+        <p class="info">${doc.numPages} página(s). Se não souber a escala, deixe 1:100 e depois acerte com a ferramenta Escalar por medida (S).</p>
+        <div class="acts"><button data-x>Cancelar</button><button class="pri">Colocar</button></div>`, () => { const pg = Math.max(1, Math.min(doc.numPages, parseInt($("#dPg").value) || 1)); go(pg, +$("#dSc").value).catch(er => toast("Erro no PDF: " + er.message)); });
+    } else {
+      const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+      const im = new Image(); im.onload = () => { const w = 20, h = 20 * im.naturalHeight / im.naturalWidth; addImg(url, w, h); }; im.src = url;
+    }
+  } catch (er) { toast("Não consegui abrir: " + er.message); } };
+function addImg(url, w, h) {
+  commit(); const src = "i" + Date.now().toString(36); P.imgs[src] = url;
+  let lay = P.layers.find(l => l.name === "Fundo"); if (!lay) { lay = { id: "LF" + Date.now().toString(36), name: "Fundo", color: "#888888", vis: true, lock: false, lt: "cont", lw: 0.18 }; P.layers.unshift(lay); }
+  const e = addEnt({ t: "img", src, p: pt(V.x - w / 2, V.y - h / 2), w, h, op: 0.6, layer: lay.id }); P.ents.splice(P.ents.indexOf(e), 1); P.ents.unshift(e);
+  S.sel = new Set([e.id]); changed(); fitAll(); toast("Fundo colocado. Use Escalar por medida (S) para acertar a escala e trave a camada Fundo.", 5000);
+}
+
+/* ---------------- exportar ---------------- */
+$("#bExp").onclick = () => menu($("#bExp"), [["PDF em escala (imprimir)", expPdfDlg], ["DXF (abre no CAD)", expDxf], ["SVG", expSvg], ["Imagem PNG", expPng], ["Arquivo do projeto (.json)", expJson], ["Para renderizar com IA (.json)", renderDlg]]);
+const VIEWS = ["perspectiva externa (vista aérea 3/4)", "fachada frontal", "perspectiva externa ao nível dos olhos", "planta humanizada (vista de cima, colorida)", "corte perspectivado", "interior de um ambiente"];
+function renderData(style, view) {
+  CODES = codesMap(); const r = v => Math.round(v * 1000) / 1000, Q = p => [r(p.x), r(p.y)], deg = a => Math.round(((a / D2R) % 360 + 360) % 360 * 10) / 10;
+  const list = visEnts(), lay = e => layerOf(e).name, b = list.length ? bbAll(list) : { x0: 0, y0: 0, x1: 0, y1: 0 };
+  const walls = list.filter(e => e.t === "wall"), opens = list.filter(e => e.t === "open"), rooms = list.filter(e => e.t === "pl" && e.closed && e.room);
+  const texts = list.filter(e => e.t === "text");
+  const opening = e => { const u = pt(Math.cos(e.ang || 0), Math.sin(e.ang || 0)), n = mul(perp(u), e.s || 1), o = {
+      id: e.id, codigo: CODES[e.id], tipo: e.type, descricao: (e.kind === "door" ? DOORS : WINDOWS)[e.type], largura: r(e.w), altura: r(e.h || (e.kind === "door" ? 2.1 : 1.2)) };
+    if (e.kind === "window") o.peitoril = r(e.sill ?? 1.1);
+    Object.assign(o, { material: e.mat || null, centro: Q(e.p), direcao_da_parede_graus: deg(e.ang || 0), lado_para_onde_abre: Q(n), parede: e.wall || null });
+    if (e.kind === "door" && /abrir|pivo/.test(e.type)) o.dobradica = (e.m || 1) > 0 ? "no início (lado esquerdo olhando no sentido da parede)" : "no fim (lado direito olhando no sentido da parede)";
+    if (e.note) o.obs = e.note; return o; };
+  const others = list.filter(e => ["line", "pl", "circ", "arc"].includes(e.t) && !(e.t === "pl" && e.room));
+  return {
+    formato: "desenho-de-projeto/render", versao: 1, projeto: $("#pname").value || "Projeto", gerado_em: new Date().toISOString(),
+    pedido: { estilo: style || "", vista: view || "" },
+    instrucoes_para_ia: "Este arquivo descreve a planta de uma edificação desenhada em CAD 2D. Gere uma imagem realista da edificação no estilo e na vista pedidos, mantendo fielmente as medidas, a posição das paredes, das portas, das janelas e o tipo de telhado. Unidades em metros. Coordenadas (x, y) em planta: x para a direita, y para cima (y é a direção do topo da planta). Ângulos de direção em graus, anti-horário a partir do eixo x. As paredes são dadas pelo eixo (linha do meio) com espessura e altura. Portas e janelas ficam centradas no ponto 'centro', na parede indicada, com 'lado_para_onde_abre' sendo o vetor para o lado em que a folha abre. Peitoril é a altura do chão até a base da janela. Os telhados têm o contorno em planta (incluindo o beiral), tipo, inclinação em % e direção da cumeeira. Se algo não estiver definido, escolha de forma coerente com o estilo pedido.",
+    unidades: "metros", sistema_de_coordenadas: "x para a direita, y para cima; ângulos anti-horários a partir do eixo x",
+    norte_graus_horario_a_partir_do_topo: P.set.north || 0,
+    pe_direito_padrao: P.set.pd, limites: { min: [r(b.x0), r(b.y0)], max: [r(b.x1), r(b.y1)], largura: r(b.x1 - b.x0), profundidade: r(b.y1 - b.y0) },
+    paredes: walls.map(e => ({ id: e.id, eixo: e.pts.map(Q), fechada: !!e.closed, espessura: r(e.w), altura: r(e.hgt || P.set.pd), acabamento: e.mat || null, comprimento_total: r(polyLen(e.pts, e.closed)) })),
+    portas: opens.filter(e => e.kind === "door").map(opening),
+    janelas: opens.filter(e => e.kind === "window").map(opening),
+    telhados: list.filter(e => e.t === "roof").map(e => ({ id: e.id, tipo: e.type, descricao: ROOFS[e.type], contorno: e.pts.map(Q), inclinacao_pct: e.slope ?? 30, telha: e.mat || null, beiral: r(e.eave ?? 0.6),
+      direcao_da_cumeeira_graus: deg(e.ra || 0), area_em_planta_m2: r(polyArea(e.pts)) })),
+    ambientes: [...rooms.map(e => ({ nome: e.room, contorno: e.pts.map(Q), area_m2: r(polyArea(e.pts)), piso: e.floor || null })),
+      ...texts.filter(t => !rooms.some(rm => inPoly(t.p, rm.pts))).map(t => ({ nome: t.s, posicao_do_nome: Q(t.p), obs: "nome escrito na planta; o ambiente é o espaço fechado pelas paredes em volta deste ponto" }))],
+    cotas: list.filter(e => e.t === "dim").map(e => ({ de: Q(e.a), ate: Q(e.b), medida: r(dist(e.a, e.b)) })),
+    outros_desenhos: others.map(e => e.t === "line" ? { tipo: "linha", camada: lay(e), pontos: [Q(e.a), Q(e.b)] } : e.t === "pl" ? { tipo: e.closed ? "contorno fechado" : "polilinha", camada: lay(e), pontos: e.pts.map(Q) }
+      : e.t === "circ" ? { tipo: "círculo", camada: lay(e), centro: Q(e.c), raio: r(e.r) } : { tipo: "arco", camada: lay(e), centro: Q(e.c), raio: r(e.r), de_graus: deg(e.a0), ate_graus: deg(e.a1) }),
+  };
+}
+function renderDlg() {
+  const sv = JSON.parse(localStorage.getItem("desenho-render") || "{}");
+  openDlg(`<h2>Para renderizar com IA</h2>
+  <p class="info">Gera um .json com paredes, portas, janelas, telhados e ambientes, já com as instruções para a IA. Mande o .json (e se quiser a imagem da planta) para o Claude ou outra IA e peça a imagem.</p>
+  <div class="row"><label for="rSt">Estilo</label><textarea id="rSt" rows="3" placeholder="ex.: casa moderna, concreto aparente e madeira, jardim tropical, fim de tarde">${esc(sv.st || "")}</textarea></div>
+  <div class="row"><label for="rV">Vista</label><select id="rV">${VIEWS.map(v => `<option ${v === sv.v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
+  <p class="info" id="rInfo"></p>
+  <div class="acts"><button data-x>Fechar</button><button id="rPng">Imagem da planta</button><button id="rCopy">Copiar texto pro chat</button><button class="pri">Baixar .json</button></div>`, () => {
+    const st = $("#rSt").value, v = $("#rV").value; localStorage.setItem("desenho-render", JSON.stringify({ st, v }));
+    download(new Blob([JSON.stringify(renderData(st, v), null, 1)], { type: "application/json" }), fname("-render.json")); return false; });
+  const d = renderData("", ""); $("#rInfo").textContent = `${d.paredes.length} parede(s), ${d.portas.length} porta(s), ${d.janelas.length} janela(s), ${d.telhados.length} telhado(s), ${d.ambientes.length} ambiente(s).`;
+  $("#rPng").onclick = expPng;
+  $("#rCopy").onclick = async () => { const st = $("#rSt").value, v = $("#rV").value; localStorage.setItem("desenho-render", JSON.stringify({ st, v }));
+    const txt = `Gere uma imagem desta edificação. Vista: ${v}. Estilo: ${st || "à sua escolha"}. Siga fielmente as medidas e as posições do JSON abaixo.\n\n\u0060\u0060\u0060json\n${JSON.stringify(renderData(st, v))}\n\u0060\u0060\u0060`;
+    try { await navigator.clipboard.writeText(txt); toast("Texto copiado. Cole no chat da IA."); } catch { toast("Não deu para copiar; use Baixar .json"); } };
+}
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+const fname = ext => (($("#pname").value || "projeto").replace(/[\\/:*?"<>|]+/g, "_")) + ext;
+const visEnts = () => P.ents.filter(e => layerOf(e).vis);
+function expJson() { save(); download(new Blob([JSON.stringify(serial())], { type: "application/json" }), fname(".json")); }
+const printCol = (c, bw) => { if (bw) return "#000000"; const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return r * 0.3 + g * 0.59 + b * 0.11 > 200 ? "#000000" : c; };
+function expSvg() {
+  const list = visEnts(); if (!list.length) return toast("Desenho vazio"); const b = bbAll(list), m = (b.x1 - b.x0 + b.y1 - b.y0) * 0.02, W = b.x1 - b.x0 + 2 * m, H = b.y1 - b.y0 + 2 * m;
+  const X = p => (p.x - b.x0 + m).toFixed(4), Y = p => (b.y1 + m - p.y).toFixed(4);
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(3)} ${H.toFixed(3)}" width="${(W * 10).toFixed(1)}mm" height="${(H * 10).toFixed(1)}mm"><rect width="100%" height="100%" fill="#fff"/>`;
+  CODES = codesMap();
+  for (const e of ordered(list)) { const col = printCol(colorOf(e)), sw = (lwOf(e) / 1000 * 100).toFixed(4);
+    if (e.t === "img") { s += `<image href="${P.imgs[e.src]}" x="${X(e.p)}" y="${(b.y1 + m - e.p.y - e.h).toFixed(4)}" width="${e.w}" height="${e.h}" opacity="${e.op ?? 0.6}" transform="rotate(${-(e.rot || 0) / D2R} ${X(e.p)} ${Y(e.p)})"/>`; continue; }
+    const txt = (str, p, h, rot) => `<text x="${X(p)}" y="${Y(p)}" font-family="Arial" font-size="${h}" fill="${col}" transform="rotate(${(-rot / D2R).toFixed(3)} ${X(p)} ${Y(p)})">${String(str).split("\n").map((l, i) => `<tspan x="${X(p)}" dy="${i ? h * 1.25 : 0}">${esc(l)}</tspan>`).join("")}</text>`;
+    if (e.t === "text") { s += txt(e.s, e.p, e.h, e.rot || 0); continue; }
+    const P2 = pl => "M" + pl.map(p => X(p) + " " + Y(p)).join("L");
+    if (e.t === "open") { const o = openGeo(e); s += `<path d="${P2([...o.mask, o.mask[0]])}Z" fill="#fff" stroke="none"/><path d="${o.lines.map(P2).join("")}" fill="none" stroke="${col}" stroke-width="${sw * 0.8}"/>`; extraTexts(e).forEach(t => s += txt(t.s, t.p, t.h, t.ang)); continue; }
+    if (e.t === "roof") { const r = roofGeo(e); s += `<path d="${P2(r.outline)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${sw * 12} ${sw * 7}"/><path d="${r.lines.map(P2).join("")}" fill="none" stroke="${col}" stroke-width="${sw}"/>`; r.labels.forEach(t => s += txt(t.s, t.p, t.h, t.ang)); continue; }
+    const d = geom(e).map(pl => "M" + pl.map(p => X(p) + " " + Y(p)).join("L")).join("");
+    const dash = (e.lt || layerOf(e).lt) === "dash" ? ` stroke-dasharray="${sw * 12} ${sw * 7}"` : (e.lt || layerOf(e).lt) === "dot" ? ` stroke-dasharray="${sw * 14} ${sw * 5} ${sw * 2} ${sw * 5}"` : "";
+    s += `<path d="${d}" fill="${e.fill ? e.fill : e.t === "wall" ? col : "none"}" fill-opacity="${e.fill ? 0.28 : 0.15}" fill-rule="evenodd" stroke="${col}" stroke-width="${sw}"${dash} stroke-linejoin="round"/>`;
+    if (e.t === "dim") { const g = dimGeo(e); s += txt(g.txt, g.tp, g.th, g.ang); } }
+  download(new Blob([s + "</svg>"], { type: "image/svg+xml" }), fname(".svg"));
+}
+function expPng() { const list = visEnts(); if (!list.length) return toast("Desenho vazio"); const b = bbAll(list);
+  const W = b.x1 - b.x0, H = b.y1 - b.y0, px = Math.min(6000 / Math.max(W, H), 400), m = 30;
+  const c = document.createElement("canvas"); c.width = Math.ceil(W * px + 2 * m); c.height = Math.ceil(H * px + 2 * m);
+  const save0 = { ...V }, sv = [cw, ch, dpr], bg = P.set.bg; const oc = ctx;
+  // desenha com o mesmo motor da tela, numa tela temporária
+  const c2 = c.getContext("2d"); const orig = cv.getContext;
+  V.x = (b.x0 + b.x1) / 2; V.y = (b.y0 + b.y1) / 2; V.z = px; V.r = 0; cw = c.width; ch = c.height; dpr = 1; P.set.bg = "light";
+  renderTo(c2, list);
+  Object.assign(V, save0); [cw, ch, dpr] = sv; P.set.bg = bg; draw();
+  c.toBlob(bl => download(bl, fname(".png")), "image/png"); }
+function renderTo(c2, list) { // usa as mesmas funções de desenho trocando o contexto
+  const keep = ctx; ctx = c2; maskOverride = "#ffffff"; c2.fillStyle = "#fff"; c2.fillRect(0, 0, cw, ch); CODES = codesMap();
+  for (const e of list) if (e.t === "img") drawImg(e); for (const e of ordered(list)) if (e.t !== "img") drawEnt(e, null); ctx = keep; maskOverride = null; }
+
+function expDxf() {
+  const list = visEnts(); if (!list.length) return toast("Desenho vazio");
+  const o = []; const w = (c, v) => o.push(c, v);
+  const lname = l => l.name.replace(/[<>\/\\":;?*|=,]/g, "_").slice(0, 60) || "0";
+  w(0, "SECTION"); w(2, "HEADER"); w(9, "$ACADVER"); w(1, "AC1009"); w(9, "$INSUNITS"); w(70, 6); w(0, "ENDSEC");
+  w(0, "SECTION"); w(2, "TABLES");
+  w(0, "TABLE"); w(2, "LTYPE"); w(70, 3);
+  for (const [n, d, pat] of [["CONTINUOUS", "Solid", []], ["DASHED", "__ __", [0.5, -0.25]], ["DASHDOT", "_ . _", [0.5, -0.25, 0, -0.25]]]) { w(0, "LTYPE"); w(2, n); w(70, 0); w(3, d); w(72, 65); w(73, pat.length); w(40, pat.reduce((a, b) => a + Math.abs(b), 0)); for (const x of pat) w(49, x); }
+  w(0, "ENDTAB"); w(0, "TABLE"); w(2, "LAYER"); w(70, P.layers.length);
+  for (const l of P.layers) { w(0, "LAYER"); w(2, lname(l)); w(70, 0); w(62, rgbACI(l.color)); w(6, l.lt === "dash" ? "DASHED" : l.lt === "dot" ? "DASHDOT" : "CONTINUOUS"); }
+  w(0, "ENDTAB"); w(0, "ENDSEC");
+  w(0, "SECTION"); w(2, "ENTITIES");
+  const f = v => (+v).toFixed(6); CODES = codesMap();
+  for (const e of list) { const L = layerOf(e), ln = lname(L), col = e.color ? rgbACI(e.color) : 256;
+    const head = t => { w(0, t); w(8, ln); if (col !== 256) w(62, col); if (e.lt) w(6, e.lt === "dash" ? "DASHED" : e.lt === "dot" ? "DASHDOT" : "CONTINUOUS"); };
+    const line = (a, b) => { head("LINE"); w(10, f(a.x)); w(20, f(a.y)); w(30, 0); w(11, f(b.x)); w(21, f(b.y)); w(31, 0); };
+    const poly = (ps, closed) => { head("POLYLINE"); w(66, 1); w(10, 0); w(20, 0); w(30, 0); w(70, closed ? 1 : 0); for (const p of ps) { w(0, "VERTEX"); w(8, ln); w(10, f(p.x)); w(20, f(p.y)); w(30, 0); } w(0, "SEQEND"); w(8, ln); };
+    const text = (s, p, h, rot) => String(s).split("\n").forEach((l, i) => { const q = add(p, rotP(pt(0, -i * h * 1.25), pt(0, 0), rot)); head("TEXT"); w(10, f(q.x)); w(20, f(q.y)); w(30, 0); w(40, f(h)); w(1, l); w(50, f(rot / D2R)); });
+    switch (e.t) {
+      case "line": line(e.a, e.b); break;
+      case "pl": poly(e.pts, e.closed); break;
+      case "wall": for (const g of geom(e)) poly(g.slice(0, -1), true); break;
+      case "circ": head("CIRCLE"); w(10, f(e.c.x)); w(20, f(e.c.y)); w(30, 0); w(40, f(e.r)); break;
+      case "arc": head("ARC"); w(10, f(e.c.x)); w(20, f(e.c.y)); w(30, 0); w(40, f(e.r)); w(50, f(e.a0 / D2R)); w(51, f(e.a1 / D2R)); break;
+      case "dim": { const g = dimGeo(e); g.lines.forEach(s => line(s[0], s[1])); text(g.txt, g.tp, g.th, g.ang); break; }
+      case "text": text(e.s, e.p, e.h, e.rot || 0); break;
+      case "open": { const og = openGeo(e); og.lines.forEach(pl => pl.length === 2 ? line(pl[0], pl[1]) : poly(pl, false)); extraTexts(e).forEach(t => text(t.s, t.p, t.h, t.ang)); break; }
+      case "roof": { const r = roofGeo(e); const sv = e.lt; e.lt = "dash"; poly(e.pts, true); e.lt = sv; r.lines.forEach(pl => pl.length === 2 ? line(pl[0], pl[1]) : poly(pl, false)); r.labels.forEach(t => text(t.s, t.p, t.h, t.ang)); break; }
+    } }
+  w(0, "ENDSEC"); w(0, "EOF");
+  let s = ""; for (let q = 0; q < o.length; q += 2) s += String(o[q]).padStart(3) + "\r\n" + o[q + 1] + "\r\n";
+  download(new Blob([s], { type: "application/dxf" }), fname(".dxf"));
+  if (list.some(e => e.t === "img")) toast("O DXF leva só o desenho; a imagem de fundo fica de fora");
+}
+
+const PAPERS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
+const SCALES = [1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 500, 750, 1000, 2000, 5000];
+function expPdfDlg() {
+  if (!visEnts().length) return toast("Desenho vazio");
+  const sv = JSON.parse(localStorage.getItem("desenho-pdf") || "{}");
+  openDlg(`<h2>PDF em escala</h2>
+  <div class="row"><label for="xP">Folha</label><select id="xP">${Object.keys(PAPERS).map(k => `<option ${k === (sv.p || "A3") ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+  <div class="row"><label for="xO">Posição</label><select id="xO"><option value="l">deitada</option><option value="p" ${sv.o === "p" ? "selected" : ""}>em pé</option></select></div>
+  <div class="row"><label for="xA">Área</label><select id="xA"><option value="all">desenho todo</option><option value="view">o que está na tela</option><option value="sel" ${S.sel.size ? "" : "disabled"}>só a seleção</option></select></div>
+  <div class="row"><label for="xS">Escala</label><select id="xS"><option value="fit">ajustar à folha</option>${SCALES.map(s => `<option value="${s}" ${+sv.s === s ? "selected" : ""}>1:${s}</option>`).join("")}</select></div>
+  <div class="row"><label for="xBw">Tudo preto</label><input type="checkbox" id="xBw" ${sv.bw === false ? "" : "checked"}></div>
+  <div class="row"><label for="xC">Carimbo</label><input type="checkbox" id="xC" ${sv.c === false ? "" : "checked"}></div>
+  <div class="row"><label for="xT">Título</label><input id="xT" value="${esc(sv.t || $("#pname").value)}"></div>
+  <div class="row"><label for="xR">Responsável</label><input id="xR" value="${esc(sv.r || "")}"></div>
+  <div class="row"><label for="xF">Folha nº</label><input id="xF" value="${esc(sv.f || "01/01")}"></div>
+  <p class="info" id="xInfo"></p>
+  <div class="acts"><button data-x>Cancelar</button><button class="pri">Gerar PDF</button></div>`, () => {
+    const o = { p: $("#xP").value, o: $("#xO").value, a: $("#xA").value, s: $("#xS").value, bw: $("#xBw").checked, c: $("#xC").checked, t: $("#xT").value, r: $("#xR").value, f: $("#xF").value };
+    localStorage.setItem("desenho-pdf", JSON.stringify(o)); try { expPdf(o); } catch (er) { console.error(er); toast("Erro ao gerar PDF: " + er.message, 5000); } });
+  const upd = () => { const r = pdfLayout({ p: $("#xP").value, o: $("#xO").value, a: $("#xA").value, s: $("#xS").value, c: $("#xC").checked }); $("#xInfo").textContent = r ? `Vai sair na escala 1:${r.N}.${r.over ? " Atenção: o desenho não cabe inteiro nesta folha." : ""}` : ""; };
+  dlg.querySelectorAll("select,input[type=checkbox]").forEach(x => x.addEventListener("change", upd)); upd();
+}
+function pdfLayout(o) {
+  let [pw, ph] = PAPERS[o.p]; if (o.o === "p") [pw, ph] = [ph, pw];
+  const list = o.a === "sel" ? selEnts() : visEnts(); let b;
+  if (o.a === "view") { const vb = viewBox(); b = vb; } else { if (!list.length) return null; b = bbAll(list); }
+  const mg = 10, cb = o.c ? 28 : 0; const aw = pw - 2 * mg, ah = ph - 2 * mg - cb;
+  const W = Math.max(1e-6, b.x1 - b.x0), H = Math.max(1e-6, b.y1 - b.y0);
+  let N; if (o.s === "fit") { const need = Math.max(W * 1000 / aw, H * 1000 / ah); N = SCALES.find(s => s >= need) || Math.ceil(need); } else N = +o.s;
+  const k = 1000 / N; return { pw, ph, mg, cb, aw, ah, b, N, k, over: W * k > aw + 0.5 || H * k > ah + 0.5, list: o.a === "view" ? visEnts().filter(e => bbHit(bbox(e), b)) : list };
+}
+function expPdf(o) {
+  if (!window.jspdf) return toast("Gerador de PDF ainda carregando, tente de novo");
+  const L = pdfLayout(o); const { pw, ph, mg, cb, aw, ah, b, N, k } = L;
+  const doc = new window.jspdf.jsPDF({ orientation: o.o === "p" ? "portrait" : "landscape", unit: "mm", format: o.p.toLowerCase() });
+  const cx = mg + aw / 2, cy = mg + ah / 2, mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
+  const X = p => cx + (p.x - mx) * k, Y = p => cy - (p.y - my) * k;
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  // recorte na área útil
+  doc.saveGraphicsState(); doc.rect(mg, mg, aw, ah, null); doc.clip(); doc.discardPath();
+  for (const e of L.list) { if (e.t !== "img") continue; const src = P.imgs[e.src]; if (!src) continue;
+    try { if (doc.GState) doc.setGState(new doc.GState({ opacity: e.op ?? 0.6 })); doc.addImage(src, "JPEG", X(e.p), Y(e.p) - e.h * k, e.w * k, e.h * k, undefined, "FAST", (e.rot || 0) / D2R); if (doc.GState) doc.setGState(new doc.GState({ opacity: 1 })); } catch (er) { console.warn(er); } }
+  const txt = (s, p, h, rot, col) => { doc.setTextColor(...rgb(col)); doc.setFontSize(h * k / 0.3528); String(s).split("\n").forEach((l, i) => { const q = add(p, rotP(pt(0, -i * h * 1.25), pt(0, 0), rot)); doc.text(l, X(q), Y(q), { angle: rot / D2R }); }); };
+  CODES = codesMap();
+  const pdfPl = (pl, style, closed) => { const d = pl.slice(1).map((p, i) => [X(p) - X(pl[i]), Y(p) - Y(pl[i])]); doc.lines(d, X(pl[0]), Y(pl[0]), [1, 1], style, closed); };
+  for (const e of ordered(L.list)) { if (e.t === "img") continue; const col = printCol(colorOf(e), o.bw), lw = lwOf(e), lt = e.lt || layerOf(e).lt;
+    doc.setDrawColor(...rgb(col)); doc.setLineWidth(lw); doc.setLineDashPattern(lt === "dash" ? [3, 1.5] : lt === "dot" ? [4, 1, 0.5, 1] : [], 0); doc.setLineJoin("round"); doc.setLineCap("round");
+    if (e.t === "text") { txt(e.s, e.p, e.h, e.rot || 0, col); continue; }
+    if (e.t === "open") { const og = openGeo(e); doc.setFillColor(255, 255, 255); pdfPl([...og.mask, og.mask[0]], "F", true); doc.setLineWidth(lw * 0.8); og.lines.forEach(pl => pdfPl(pl, "S", false)); extraTexts(e).forEach(t => txt(t.s, t.p, t.h, t.ang, col)); continue; }
+    if (e.t === "roof") { const r = roofGeo(e); doc.setLineDashPattern([3, 1.5], 0); pdfPl(r.outline, "S", false); doc.setLineDashPattern([], 0); r.lines.forEach(pl => pdfPl(pl, "S", false)); r.labels.forEach(t => txt(t.s, t.p, t.h, t.ang, col)); continue; }
+    const g = geom(e);
+    const fillCol = e.fill ? printCol(e.fill, false) : e.t === "wall" ? col : null;
+    if (fillCol && (e.closed || e.t === "circ" || e.t === "wall")) { try { doc.setGState(new doc.GState({ opacity: e.fill ? 0.28 : 0.15 })); } catch {} doc.setFillColor(...rgb(fillCol));
+      for (const pl of g) { pl.forEach((p, i) => i ? doc.lineTo(X(p), Y(p)) : doc.moveTo(X(p), Y(p))); doc.close(); } doc.fillEvenOdd(); try { doc.setGState(new doc.GState({ opacity: 1 })); } catch {} }
+    for (const pl of g) { const d = pl.slice(1).map((p, i) => [X(p) - X(pl[i]), Y(p) - Y(pl[i])]); doc.lines(d, X(pl[0]), Y(pl[0]), [1, 1], "S", false); }
+    if (e.t === "dim") { const dg = dimGeo(e); txt(dg.txt, dg.tp, dg.th, dg.ang, col); } }
+  doc.restoreGraphicsState(); doc.setLineDashPattern([], 0);
+  // moldura e carimbo
+  doc.setDrawColor(0); doc.setTextColor(0); doc.setLineWidth(0.5); doc.rect(mg - 3, mg - 3, pw - 2 * mg + 6, ph - 2 * mg + 6);
+  if (o.c) { const y = ph - mg - cb + 4, x0 = mg, w = pw - 2 * mg; doc.setLineWidth(0.35); doc.line(x0 - 3, y - 2, x0 + w + 3, y - 2);
+    const col = [[o.t || "", "PROJETO", 0.5], [o.r || "", "RESPONSÁVEL", 0.2], ["1:" + N, "ESCALA", 0.1], [new Date().toLocaleDateString("pt-BR"), "DATA", 0.1], [o.f || "", "FOLHA", 0.1]];
+    let x = x0; col.forEach(([v, l, f], i) => { const cw2 = w * f; if (i) doc.line(x, y - 2, x, ph - mg + 3); doc.setFontSize(6.5); doc.text(l, x + 2, y + 2.5); doc.setFontSize(i ? 10 : 13); doc.text(String(v), x + 2, y + 12, { maxWidth: cw2 - 4 }); x += cw2; });
+    // seta do norte
+    const nx = x0 + w - 8, ny = mg + 10, na = (P.set.north || 0) * D2R; const tip = [nx + Math.sin(na) * 7, ny - Math.cos(na) * 7], l1 = [nx + Math.sin(na + 2.6) * 5, ny - Math.cos(na + 2.6) * 5], l2 = [nx + Math.sin(na - 2.6) * 5, ny - Math.cos(na - 2.6) * 5];
+    doc.setFillColor(0); doc.triangle(tip[0], tip[1], l1[0], l1[1], nx, ny, "F"); doc.setLineWidth(0.3); doc.triangle(tip[0], tip[1], l2[0], l2[1], nx, ny, "S"); doc.setFontSize(9); doc.text("N", tip[0] - 1.2 + Math.sin(na) * 3, tip[1] - Math.cos(na) * 3 + 1); }
+  doc.save(fname(".pdf")); toast(`PDF gerado em 1:${N}`);
+}
+
+/* ---------------- botões e início ---------------- */
+$("#bUndo").onclick = undo; $("#bRedo").onclick = redoF;
+new ResizeObserver(resize).observe($("#wrap"));
+(async () => {
+  let ok = false; try { const id = localStorage.getItem("desenho-last"); const list = await listProj(); const p = list.find(x => x.id === id) || list.sort((a, b) => b.updated - a.updated)[0]; if (p) { loadProj(p); ok = true; } } catch {}
+  if (!ok) { loadProj(newProj()); demo(); }
+  resize(); if (!ok) fitAll();
+})();
+function demo() { // exemplo inicial para mostrar o que dá para fazer
+  const L = id => P.layers.find(l => l.name === id).id;
+  addEnt({ t: "wall", pts: [pt(0, 0), pt(8, 0), pt(8, 6), pt(0, 6)], closed: true, w: 0.15, layer: L("Paredes") });
+  addEnt({ t: "wall", pts: [pt(4.5, 0), pt(4.5, 3.6)], closed: false, w: 0.12, layer: L("Paredes") });
+  const op = (kind, type, p, ang, w, h, s, ex) => addEnt({ t: "open", kind, type, p, ang, w, h, d: 0.156, s, m: 1, mat: kind === "door" ? "madeira" : "alumínio", layer: L("Esquadrias"), ...ex });
+  op("door", "abrir", pt(2, 0), 0, 0.9, 2.1, 1); op("door", "abrir", pt(4.5, 2.6), Math.PI / 2, 0.8, 2.1, -1, { d: 0.125 });
+  op("window", "correr", pt(6.3, 0), 0, 1.5, 1.2, 1, { sill: 1.1 }); op("window", "correr", pt(0, 4.2), Math.PI / 2, 1.5, 1.2, -1, { sill: 1.1 }); op("window", "maxim", pt(8, 4.6), Math.PI / 2, 0.6, 0.6, 1, { sill: 1.6, d: 0.156 });
+  addEnt({ t: "roof", pts: [pt(-0.6, -0.6), pt(8.6, -0.6), pt(8.6, 6.6), pt(-0.6, 6.6)], type: "4aguas", slope: 30, mat: "telha cerâmica", eave: 0.6, ra: 0, layer: L("Telhado") });
+  addEnt({ t: "dim", a: pt(-0.075, 6.075), b: pt(8.075, 6.075), o: 0.8, layer: L("Cotas") });
+  addEnt({ t: "dim", a: pt(8.075, 0), b: pt(8.075, 6), o: -0.8, layer: L("Cotas") });
+  addEnt({ t: "text", p: pt(1.2, 3), s: "Sala", h: 0.3, rot: 0, layer: L("Textos") });
+  addEnt({ t: "text", p: pt(5.6, 1.6), s: "Quarto", h: 0.3, rot: 0, layer: L("Textos") });
+  addEnt({ t: "circ", c: pt(6.3, 4.6), r: 0.45, layer: P.layers[0].id });
+  P.name = "Exemplo"; $("#pname").value = P.name; changed();
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
