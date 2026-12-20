@@ -16,3 +16,8 @@ Para instalar no Android: abra o link do GitHub Pages no Chrome e toque em "Inst
 Baixe pelo celular: https://guilhermefrigo.github.io/foto-na-planta/foto-na-planta.apk
 
 O APK é gerado pelo GitHub Actions (`.github/workflows/apk.yml`, projeto Trusted Web Activity) e assinado fora do repositório. A chave de assinatura não fica aqui.
+
+
+## Desenho de projetos
+
+Editor de desenho 2D (tipo CAD simples) em `desenho/`, publicado em https://guilhermefrigo.github.io/foto-na-planta/desenho/ . Instalável pelo Chrome e funciona offline. Paredes, portas, janelas, telhados, cotas, camadas, DXF/PDF/SVG/PNG e .json para renderizar com IA.
